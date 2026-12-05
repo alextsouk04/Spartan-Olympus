@@ -427,16 +427,44 @@ function applyState(s){
   S.sharedTs=+s.sharedTs||0;
   S.pendingDeletes=Array.isArray(s.pendingDeletes)?s.pendingDeletes.filter(isNum).map(Number):[];
 }
-function snapshot(){return {version:4,history:S.history,active:S.active,goal:S.goal,demo:S.demo,weeklyHours:S.weeklyHours,plan:S.plan,diamondRate:S.diamondRate,liveRate:S.liveRate,
+function snapshot(){return {version:4,savedAt:Date.now(),history:S.history,active:S.active,goal:S.goal,demo:S.demo,weeklyHours:S.weeklyHours,plan:S.plan,diamondRate:S.diamondRate,liveRate:S.liveRate,
   monthlyGoal:S.monthlyGoal,expenses:S.expenses,withdrawals:S.withdrawals,experiments:S.experiments,settings:S.settings,errors:S.errors.slice(-100),ui:S.ui,sharedTs:S.sharedTs,pendingDeletes:S.pendingDeletes}}
 let rev=0;   // bumped on every change; the cloud loop only diffs when it moved
 const touch=r=>{if(r)r._ts=Date.now()};
-function save(){rev++;clearTimeout(saveT);saveT=null;
+function save(){if(!booted)return null;rev++;clearTimeout(saveT);saveT=null;
   /* shared settings edited on this computer → stamp them so the newest edit wins in the cloud */
   const ss=JSON.stringify(sharedPayload());if(ss!==lastSharedSig){lastSharedSig=ss;S.sharedTs=Date.now()}
-try{localStorage.setItem(KEY,JSON.stringify(snapshot()));if(!storageOK){storageOK=true}}catch(e){if(storageOK){storageOK=false;logErr('Could not save to browser storage ('+(e.name||'error')+'). Export a backup now.')}}}
+  const json=JSON.stringify(snapshot());persist(json);return json}
 let saveT=null;const saveSoon=()=>{rev++;if(!saveT)saveT=setTimeout(save,1500)};
-try{applyState(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{storageOK=false}
+
+/* ---------- browser copy ----------
+   Main copy: IndexedDB (large: hundreds of MB). localStorage is only (a) the fallback when
+   IndexedDB is unavailable and (b) a last-moment copy written when the page closes, kept only
+   while it is small. The newest copy (savedAt) wins at startup. The cloud copy is unaffected. */
+const IDB_NAME='spartan-jarvis',IDB_STORE='state',LOCAL_MAX=1500000;
+let idb=null,booted=false,storeMode='local',lastSavedBytes=0,saveSeq=0,localTrimmed=false;
+function idbOpen(v){return new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('IndexedDB unavailable'));const q=v?indexedDB.open(IDB_NAME,v):indexedDB.open(IDB_NAME);
+  q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(IDB_STORE))q.result.createObjectStore(IDB_STORE)};
+  q.onsuccess=()=>{const db=q.result;if(!db.objectStoreNames.contains(IDB_STORE)){const nv=db.version+1;db.close();return idbOpen(nv).then(res,rej)}   // repair a database that exists without our store
+    db.onversionchange=()=>{db.close();if(idb===db){idb=null;storeMode='local'}};res(db)};
+  q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('IndexedDB blocked'))})}
+function idbGet(db,k){return new Promise((res,rej)=>{const q=db.transaction(IDB_STORE,'readonly').objectStore(IDB_STORE).get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+function idbPut(db,k,v){return new Promise((res,rej)=>{const tx=db.transaction(IDB_STORE,'readwrite');tx.objectStore(IDB_STORE).put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('IndexedDB write aborted'))})}
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+function storeOk(){if(!storageOK){storageOK=true;if(booted)softRender()}}
+function storeFail(e,where){if(storageOK){storageOK=false;logErr('Could not save to browser storage ('+where+': '+((e&&e.name)||'error')+'). The cloud copy is unaffected; if you are not signed in to Cloud Sync, export a backup.');if(booted)softRender()}}
+function trimLocal(){if(localTrimmed)return;localTrimmed=true;try{const v=localStorage.getItem(KEY);if(v&&v.length>LOCAL_MAX)localStorage.removeItem(KEY)}catch{}}   // free the small drawer once the big one holds the data
+function persist(json){lastSavedBytes=json.length*2;
+  if(idb){const n=++saveSeq;idbPut(idb,'main',json).then(()=>{if(n===saveSeq){storeOk();trimLocal()}}).catch(e=>{if(n!==saveSeq)return;try{localStorage.setItem(KEY,json);storeOk()}catch{storeFail(e,'IndexedDB')}});return}
+  try{localStorage.setItem(KEY,json);storeOk()}catch(e){storeFail(e,'localStorage')}}
+function saveOnClose(){const json=save();if(!json||!idb)return;try{if(json.length<=LOCAL_MAX)localStorage.setItem(KEY,json);else localStorage.removeItem(KEY)}catch{try{localStorage.removeItem(KEY)}catch{}}}
+let localSnap=null;try{localSnap=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
+try{applyState(localSnap&&typeof localSnap==='object'?localSnap:{})}catch{applyState({})}
+async function loadStore(){
+  try{idb=await withTimeout(idbOpen(),5000);storeMode='idb'}catch(e){idb=null;storeMode='local';logErr('IndexedDB unavailable ('+((e&&e.message)||'error')+'); using the smaller localStorage instead.');return}
+  let snap=null;try{const v=await withTimeout(idbGet(idb,'main'),5000);if(typeof v==='string')snap=JSON.parse(v)}catch{}
+  if(snap&&typeof snap==='object'&&(+snap.savedAt||0)>=(+localSnap?.savedAt||0))applyState(snap);   // otherwise the localStorage copy (already loaded) is newer → it is written into IndexedDB at boot
+}
 let page=S.ui.page||'command';
 let lastSharedSig=JSON.stringify(sharedPayload());
 
@@ -624,7 +652,8 @@ function receive(raw){
 }
 // Auto-end auto-started sessions after N minutes without any LIVE event (also covers closing the page mid-stream)
 setInterval(()=>{const r=S.active;if(!r||r.source!=='auto'||!(S.settings.idleEndMin>0))return;const last=r.lastEventAt||r.start;if(Date.now()-last>S.settings.idleEndMin*MIN)finishSession('idle')},30000);
-window.addEventListener('beforeunload',()=>save());
+window.addEventListener('beforeunload',saveOnClose);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveOnClose()});
 
 function applyRetention(){
   const days=+S.settings.retentionDays;if(!(days>0))return;const cut=Date.now()-days*DAY;
@@ -789,7 +818,7 @@ function render(){
   $('#nav').innerHTML=navHTML();$('#topbar').innerHTML=topbarHTML();
   let html='';
   if(S.demo)html+='<div class="banner">Demo mode — every session shown is fictional. Clear demo data in Settings before connecting TikFinity.</div>';
-  if(!storageOK)html+='<div class="banner warn">Browser storage is unavailable or full. Go to Settings → Export backup now so nothing is lost.</div>';
+  if(!storageOK)html+='<div class="banner warn">This browser cannot save its local copy right now. Signed in to Cloud Sync? Your data is safe in the cloud. If not, go to Settings → Export backup.</div>';
   try{html+=(PAGE_FN[page]||pageCommand)()}catch(e){console.error(e);logErr('Render error on '+page+': '+e.message);html+=`<div class="banner warn">Something went wrong drawing this page: ${esc(e.message)}. Your data is unaffected.</div>`}
   $('#page').innerHTML=html;
   if(k){const el=document.querySelector(`[data-k="${CSS.escape(k)}"]`);el?.focus()}
@@ -1279,7 +1308,7 @@ function commitImport(){
 
 /* ----------------------------- SETTINGS ----------------------------- */
 function pageSettings(){
-  const cal=calibrationSuggestion(),bytes=(()=>{try{return (localStorage.getItem(KEY)||'').length*2}catch{return 0}})();
+  const cal=calibrationSuggestion(),bytes=lastSavedBytes;
   return cloudCard()+`<div class="grid g-2">
    <section class="card"><div class="card-head"><h3>TikFinity connection</h3></div>
     <label class="f"><span>WebSocket address</span><input data-setting="wsUrl" data-k="s-ws" value="${esc(S.settings.wsUrl)}"></label>
@@ -1297,7 +1326,7 @@ function pageSettings(){
     <label class="f"><span>Anonymize supporter names and delete raw event logs for sessions older than (days, 0 = keep)</span><input type="number" min="0" max="3650" data-setting="retentionDays" data-k="s-ret" value="${S.settings.retentionDays}"></label>
     <p class="fine">Anonymized names become stable codes such as “Supporter-a1b2c3”, so returning-supporter stats keep working. Chat text is never stored.</p></section>
    <section class="card"><div class="card-head"><h3>Backup & data</h3></div>
-    <div class="kv"><span>Sessions stored</span><b>${S.history.length}${S.active?' + 1 live':''}</b></div><div class="kv"><span>Browser storage used</span><b>${(bytes/1048576).toFixed(2)} MB of ~5 MB</b></div>
+    <div class="kv"><span>Sessions stored</span><b>${S.history.length}${S.active?' + 1 live':''}</b></div><div class="kv"><span>Browser storage used</span><b>${(bytes/1048576).toFixed(2)} MB · ${storeMode==='idb'?'IndexedDB (large)':'localStorage (~5 MB max)'}</b></div>
     <div class="btn-row">${btn('export','Export JSON backup','primary')}${btn('export-csv','Export sessions CSV')}</div>
     <label class="f mt"><span>Restore or merge a JARVIS backup (.json, V3 or V4)</span><input type="file" id="restore-input" accept=".json,application/json"></label>
     <div class="btn-row">${S.demo?btn('clear-demo','Clear demo data','danger'):btn('demo','Load demo data','',S.history.length||S.active?'disabled title="Only available when there are no records"':'')}${btn('clear-all','Delete all records','danger')}</div></section></div>
@@ -1420,13 +1449,19 @@ document.addEventListener('scroll',()=>tip.hidden=true,true);
 /* =====================================================================
    BOOT
    ===================================================================== */
-applyRetention();
 function tick(){$('#clock').textContent=new Date().toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'});$$('[data-elapsed]').forEach(el=>{const s=+el.dataset.elapsed;if(s)el.textContent=fmtClock(Date.now()-s)})}
-tick();setInterval(tick,1000);
-setInterval(()=>{if(page==='live'||(page==='command'&&(S.active||remoteLiveNow())))softRender()},5000);
-cloudInit();
-render();
-if(S.settings.autoConnect&&!S.demo)connect();
+async function boot(){
+  await loadStore();   // newest browser copy (IndexedDB or localStorage) before anything starts
+  page=S.ui.page||'command';lastSharedSig=JSON.stringify(sharedPayload());
+  seenSet.clear();for(const x of S.active?.seen||[])seenSet.add(x);
+  booted=true;applyRetention();save();   // first run on this computer: moves the old localStorage data into IndexedDB
+  tick();setInterval(tick,1000);
+  setInterval(()=>{if(page==='live'||(page==='command'&&(S.active||remoteLiveNow())))softRender()},5000);
+  cloudInit();
+  render();
+  if(S.settings.autoConnect&&!S.demo)connect();
+}
+boot();
 window.__jarvis={receive:raw=>receive(typeof raw==='string'?raw:JSON.stringify(raw))};   // diagnostics hook for testing event handling
 })();
 </script>
