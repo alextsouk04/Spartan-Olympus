@@ -268,6 +268,13 @@ body{background:radial-gradient(1200px 600px at 12% -10%,#d6b26a10,transparent 6
   linear-gradient(var(--c),var(--c)) right bottom/14px 1px no-repeat,linear-gradient(var(--c),var(--c)) right bottom/1px 14px no-repeat,
   linear-gradient(180deg,#111925f0,#0b1018f5)}
 .card:hover,.kpi:hover{--c:var(--gold)}
+/* stream history boxes */
+.sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.sh-tile{cursor:pointer;padding:14px 16px}.sh-tile .kpi-value{font-size:24px}
+.sh-tile.on{--c:var(--gold);border-color:#d6b26a99;box-shadow:inset 0 0 0 1px #d6b26a55,0 0 24px #d6b26a1f}
+.sh-tile.on .kpi-label{color:var(--gold2)}
+.sh-table td.num{white-space:nowrap}
+.lc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));column-gap:22px}
 .card h3,.kpi-label,th,.eyebrow,.section-title span,.badge,.pill,.tag,.conf,.side-foot{font-family:var(--mono)}
 .card h3,.kpi-label{letter-spacing:.14em}
 .section-title:before{content:'';width:18px;height:1px;background:var(--gold);align-self:center;box-shadow:0 0 8px var(--gold)}
@@ -382,7 +389,7 @@ const REPORTED={lifetime:34000,bestMonth:10000,bestWeek:3300};
    ===================================================================== */
 const DEFAULT_PLAN={format:'Latin music reactions',setup:'Red LEDs',title:'',test:'Earlier start',notes:'',genre:''};
 const DEFAULT_SETTINGS={wsUrl:'ws://localhost:21213/',autoConnect:true,autoStart:true,idleEndMin:15,retentionDays:0};
-const S={history:[],active:null,goal:500,demo:false,weeklyHours:8,plan:{...DEFAULT_PLAN},diamondRate:.005,liveRate:null,
+const S={history:[],active:null,goal:500,demo:false,weeklyHours:8,plan:{...DEFAULT_PLAN},diamondRate:.005,liveRate:null,coinDiamond:1,
   monthlyGoal:2000,expenses:[],withdrawals:[],experiments:[],settings:{...DEFAULT_SETTINGS},errors:[],ui:{range:'30d',from:'',to:'',page:'command'},sharedTs:0,pendingDeletes:[]};
 const DEVICE=(()=>{try{let d=localStorage.getItem('jarvis-device');if(!d){d='dev-'+Math.random().toString(36).slice(2,10);localStorage.setItem('jarvis-device',d)}return d}catch{return 'dev-unknown'}})();
 let storageOK=true;
@@ -417,6 +424,7 @@ function applyState(s){
   S.plan={...DEFAULT_PLAN,...(s.plan||{})};
   S.diamondRate=isNum(s.diamondRate)&&+s.diamondRate>0?+s.diamondRate:.005;
   S.liveRate=isNum(s.liveRate)&&+s.liveRate>0?+s.liveRate:null;
+  S.coinDiamond=isNum(s.coinDiamond)&&+s.coinDiamond>=0?+s.coinDiamond:1;
   S.monthlyGoal=+s.monthlyGoal>0?+s.monthlyGoal:2000;
   S.expenses=Array.isArray(s.expenses)?s.expenses:[];
   S.withdrawals=Array.isArray(s.withdrawals)?s.withdrawals:[];
@@ -427,7 +435,7 @@ function applyState(s){
   S.sharedTs=+s.sharedTs||0;
   S.pendingDeletes=Array.isArray(s.pendingDeletes)?s.pendingDeletes.filter(isNum).map(Number):[];
 }
-function snapshot(){return {version:4,savedAt:Date.now(),history:S.history,active:S.active,goal:S.goal,demo:S.demo,weeklyHours:S.weeklyHours,plan:S.plan,diamondRate:S.diamondRate,liveRate:S.liveRate,
+function snapshot(){return {version:4,savedAt:Date.now(),history:S.history,active:S.active,goal:S.goal,demo:S.demo,weeklyHours:S.weeklyHours,plan:S.plan,diamondRate:S.diamondRate,liveRate:S.liveRate,coinDiamond:S.coinDiamond,
   monthlyGoal:S.monthlyGoal,expenses:S.expenses,withdrawals:S.withdrawals,experiments:S.experiments,settings:S.settings,errors:S.errors.slice(-100),ui:S.ui,sharedTs:S.sharedTs,pendingDeletes:S.pendingDeletes}}
 let rev=0;   // bumped on every change; the cloud loop only diffs when it moved
 const touch=r=>{if(r)r._ts=Date.now()};
@@ -471,11 +479,14 @@ let lastSharedSig=JSON.stringify(sharedPayload());
 /* =====================================================================
    FINANCIAL MODEL
    net(r): verified payout  >  reward diamonds × rate  >  imported TikTok USD estimate
-   TikFinity gift coins are never treated as diamonds. No double platform deduction.
+           >  gift coins × diamonds-per-coin × rate (checked Dec 5 2026: 71 coins = 71 diamonds)
+   Real diamonds or a payout always replace the coin estimate. No double platform deduction.
    ===================================================================== */
-function net(r){if(!r)return null;if(isNum(r.payout)&&+r.payout>=0)return +r.payout;if(isNum(r.diamonds)&&+r.diamonds>=0)return +r.diamonds*S.diamondRate;if(isNum(r.estUsd)&&+r.estUsd>=0)return +r.estUsd;return null}
+function coinDiamonds(r){return r&&S.coinDiamond>0&&+r.coins>0?+r.coins*S.coinDiamond:null}
+function diamondsOf(r){return isNum(r?.diamonds)?+r.diamonds:coinDiamonds(r)}
+function net(r){if(!r)return null;if(isNum(r.payout)&&+r.payout>=0)return +r.payout;if(isNum(r.diamonds)&&+r.diamonds>=0)return +r.diamonds*S.diamondRate;if(isNum(r.estUsd)&&+r.estUsd>=0)return +r.estUsd;const cd=coinDiamonds(r);if(cd!==null)return cd*S.diamondRate;return null}
 function liveNet(r){const n=net(r);if(n!==null)return n;return r&&S.liveRate!=null&&r.coins>0?r.coins*S.liveRate:null}
-function srcOf(r){return isNum(r?.payout)?'verified':(isNum(r?.diamonds)||isNum(r?.estUsd))?'estimated':(S.liveRate!=null&&r?.coins>0)?'calibrated':'pending'}
+function srcOf(r){return isNum(r?.payout)?'verified':(isNum(r?.diamonds)||isNum(r?.estUsd))?'estimated':coinDiamonds(r)!==null?'coins':(S.liveRate!=null&&r?.coins>0)?'calibrated':'pending'}
 const duration=r=>Math.max(0,((r.end||Date.now())-r.start)/HOUR);
 const rate=r=>{const n=net(r),h=duration(r);return n!==null&&h>=MINH?n/h:null};
 const rated=rs=>rs.filter(r=>rate(r)!==null);
@@ -486,8 +497,8 @@ function metrics(rs){
   const rr=rated(rs),rh=sum(rr,duration),rn=sum(rr,net);
   const samples=rs.flatMap(r=>r.samples||[]).map(s=>+s.n).filter(Number.isFinite);
   const peaks=rs.map(r=>r.peak).filter(isNum).map(Number);
-  const diam=rs.filter(r=>isNum(r.diamonds));
-  return {n:rs.length,nNet:withNet.length,pending:rs.length-withNet.length,net:netSum,ver:verSum,est:Math.max(0,netSum-verSum),
+  const diam=rs.filter(r=>isNum(r.diamonds)),dAny=rs.filter(r=>diamondsOf(r)!==null);
+  return {dAll:dAny.length?sum(dAny,diamondsOf):null,dCoin:sum(rs.filter(r=>!isNum(r.diamonds)),r=>coinDiamonds(r)||0),n:rs.length,nNet:withNet.length,pending:rs.length-withNet.length,net:netSum,ver:verSum,est:Math.max(0,netSum-verSum),
     hours:sum(rs,duration),rate:rh>0?rn/rh:null,avgV:samples.length?mean(samples):null,peak:peaks.length?Math.max(...peaks):null,
     gifts:sum(rs,r=>+r.gifts||0),coins:sum(rs,r=>+r.coins||0),diamonds:diam.length?sum(diam,r=>+r.diamonds):null,
     chats:sum(rs,r=>+r.chats||0),likes:sum(rs,r=>+r.likes||0),follows:sum(rs,r=>+r.follows||0),shares:sum(rs,r=>+r.shares||0),
@@ -532,7 +543,7 @@ const prevLabel=b=>({today:'vs same time yesterday',week:'vs same point last wee
    UI PRIMITIVES
    ===================================================================== */
 const BADGE={verified:['Verified','b-ver'],estimated:['Estimated','b-est'],mixed:['Verified + estimated','b-mix'],historical:['Historical','b-hist'],
-  reported:['Self-reported','b-rep'],entered:['Entered from LIVE Center','b-rep'],pending:['Pending payout data','b-pend'],calibrated:['Live estimate','b-cal'],
+  reported:['Self-reported','b-rep'],entered:['Entered from LIVE Center','b-rep'],coins:['From gift coins','b-cal'],dmix:['Includes gift-coin estimate','b-cal'],livecenter:['LIVE Center','b-hist'],pending:['Pending payout data','b-pend'],calibrated:['Live estimate','b-cal'],
   live:['LIVE','b-live'],none:['No net data','b-rep'],signal:['TikFinity signal','b-rep']};
 const badge=k=>`<span class="badge ${BADGE[k][1]}">${BADGE[k][0]}</span>`;
 function delta(cur,prev,{fmt='pct'}={}){
@@ -674,7 +685,7 @@ function anonymizeSession(r){
 let sb=null,cloudUser=null,cloudStatus='off',cloudMsg='',cloudLast=null,cloudRT='',syncing=false,pushedRev=-1,lastLivePush=0,cloudChan=null,authSub=null,cloudSince=null,sharedPushed='',remoteT=null;
 const lastPushed=new Map(),remoteLive=new Map();
 function cloudCfg(){const c=window.JARVIS_CLOUD||{};const url=String(c.url||'').trim(),key=String(c.key||'').trim();return url&&key?{url,key,fixed:true}:{url:String(S.settings.cloudUrl||'').trim(),key:String(S.settings.cloudKey||'').trim(),fixed:false}}
-function sharedPayload(){return {goal:S.goal,monthlyGoal:S.monthlyGoal,weeklyHours:S.weeklyHours,diamondRate:S.diamondRate,liveRate:S.liveRate,expenses:S.expenses,withdrawals:S.withdrawals,experiments:S.experiments,plan:S.plan}}
+function sharedPayload(){return {goal:S.goal,monthlyGoal:S.monthlyGoal,weeklyHours:S.weeklyHours,diamondRate:S.diamondRate,liveRate:S.liveRate,coinDiamond:S.coinDiamond,expenses:S.expenses,withdrawals:S.withdrawals,experiments:S.experiments,plan:S.plan}}
 function payload(r){const o={...r};delete o.seen;delete o._ts;o.events=(r.events||[]).slice(r.end==null?-200:-600);return o}
 const sig=r=>JSON.stringify(payload(r));
 function cloudFail(e){let m=e?.message||String(e);if(/row-level security|permission denied/i.test(m))m+=' — check that this email is in the team list (supabase-setup.sql).';cloudStatus='error';cloudMsg=m;logErr('Cloud sync: '+m);softRender()}
@@ -733,7 +744,7 @@ function applyRemoteSession(row){
 function applyRemoteShared(d){
   if(!d||(+d._ts||0)<=(+S.sharedTs||0))return;
   if(+d.goal>0)S.goal=+d.goal;if(+d.monthlyGoal>0)S.monthlyGoal=+d.monthlyGoal;if(+d.weeklyHours>0)S.weeklyHours=+d.weeklyHours;
-  if(+d.diamondRate>0)S.diamondRate=+d.diamondRate;S.liveRate=isNum(d.liveRate)&&+d.liveRate>0?+d.liveRate:null;
+  if(+d.diamondRate>0)S.diamondRate=+d.diamondRate;S.liveRate=isNum(d.liveRate)&&+d.liveRate>0?+d.liveRate:null;if(isNum(d.coinDiamond)&&+d.coinDiamond>=0)S.coinDiamond=+d.coinDiamond;
   for(const k of ['expenses','withdrawals','experiments'])if(Array.isArray(d[k]))S[k]=d[k];
   if(d.plan&&typeof d.plan==='object')S.plan={...DEFAULT_PLAN,...d.plan};
   S.sharedTs=+d._ts;lastSharedSig=sharedPushed=JSON.stringify(sharedPayload());
@@ -800,8 +811,9 @@ const ICONS={
   experiments:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 14h9"/>',
   finance:'<path d="M12 2v20M17 6.5c0-1.9-2.2-3-5-3s-5 1.2-5 3.3c0 4.7 10 2.4 10 7.2 0 2.1-2.2 3.5-5 3.5s-5-1.2-5-3"/>',
   history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>',
+  streams:'<path d="M6 3h12l4 6-10 12L2 9zM2 9h20M9 3l-1.5 6L12 21l4.5-12L15 3"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
-const PAGES=[['command','Command','Your business at a glance'],['live','Live','Real-time session intelligence'],['sessions','Sessions','Every LIVE, recorded'],['optimize','Optimize','What the data says about when and how to stream'],
+const PAGES=[['command','Command','Your business at a glance'],['live','Live','Real-time session intelligence'],['sessions','Sessions','Every LIVE, recorded'],['streams','Stream History','Every LIVE, box by box: diamonds, views, followers and more'],['optimize','Optimize','What the data says about when and how to stream'],
   ['community','Community','Your supporters, respectfully measured'],['experiments','Experiments','Test one change at a time'],['finance','Finance','Net earnings, costs and forecasts'],['history','History & Import','Baseline, audience and data imports'],['settings','Settings','Connection, calibration, privacy and backups']];
 function navHTML(){return PAGES.map(([k,l])=>`<button data-nav="${k}" class="${page===k?'on':''}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${l}${k==='live'&&(S.active||remoteLiveNow())?'<span class="dot" title="LIVE now"></span>':''}</button>`).join('')}
 function topbarHTML(){
@@ -812,7 +824,7 @@ function topbarHTML(){
     :`<span class="pill"><i></i>No session recording</span>${S.demo||!rec?'':btn('start','Start session','sm')}`;
   return `<div><h1>${p[1]}</h1><div class="sub">${p[2]}</div></div><div class="right">${cloudPill()}${rec?`<span class="pill ${cls}" data-tip="${esc(connMsg)}"><i></i>${esc(label)}</span>${conn==='offline'&&!S.demo?btn('connect','Connect','sm'):''}`:''}${sess}</div>`;
 }
-const PAGE_FN={command:pageCommand,live:pageLive,sessions:pageSessions,optimize:pageOptimize,community:pageCommunity,experiments:pageExperiments,finance:pageFinance,history:pageHistory,settings:pageSettings};
+const PAGE_FN={command:pageCommand,live:pageLive,sessions:pageSessions,streams:pageStreams,optimize:pageOptimize,community:pageCommunity,experiments:pageExperiments,finance:pageFinance,history:pageHistory,settings:pageSettings};
 function render(){
   const k=document.activeElement?.dataset?.k;
   $('#nav').innerHTML=navHTML();$('#topbar').innerHTML=topbarHTML();
@@ -841,7 +853,7 @@ function nextActions(){
   const recs=recommendations(rated(S.history));
   if(recs.length)out.push(['b','↗',recs[0].text,'See all insights','nav-optimize']);
   else{const n=rated(S.history).length;out.push(['b','↗',`Recommendations unlock once each compared group has at least 3 sessions with net data (you have ${n} rated session${n===1?'':'s'}).`,null,null])}
-  const cal=calibrationSuggestion();if(S.liveRate==null&&cal)out.push(['b','≈',`You can calibrate live earnings estimates: ${cal.n} session${cal.n>1?'s':''} pair gift coins with real payouts (≈ $${cal.rate.toFixed(5)} per coin).`,'Calibrate','nav-settings']);
+  const cal=calibrationSuggestion();if(S.liveRate==null&&!(S.coinDiamond>0)&&cal)out.push(['b','≈',`You can calibrate live earnings estimates: ${cal.n} session${cal.n>1?'s':''} pair gift coins with real payouts (≈ $${cal.rate.toFixed(5)} per coin).`,'Calibrate','nav-settings']);
   return out.slice(0,5);
 }
 function goalBlock(label,cur,goal,from,len){
@@ -862,7 +874,7 @@ function pageCommand(){
    <div><div class="eyebrow">Net creator earnings · ${esc(b.label)}</div><div class="hero-num">${usd(m.net)}</div>
      <div class="kpi-foot">${delta(m.net,pm?.net,{fmt:'usd'})}${badge(m.src)}${m.pending?`<span class="badge b-pend">${m.pending} pending</span>`:''}</div>
      <div class="hero-split"><span>Verified <b>${usd(m.ver)}</b></span><span>Estimated <b>${usd(m.est)}</b></span><span>Expenses <b>−${usd(ex)}</b></span><span>Operating profit <b class="${m.net-ex>=0?'up':'down'}">${usd(m.net-ex)}</b></span></div>
-     ${m.pending?`<p class="fine" style="margin:10px 0 0">${m.pending} session${m.pending>1?'s':''} in this range ${m.pending>1?'have':'has'} no diamonds or payout yet and ${m.pending>1?'are':'is'} not counted.</p>`:''}</div>
+     ${m.pending?`<p class="fine" style="margin:10px 0 0">${m.pending} session${m.pending>1?'s':''} in this range ${m.pending>1?'have':'has'} no diamonds, gift coins or payout yet and ${m.pending>1?'are':'is'} not counted.</p>`:''}</div>
    <div><div class="eyebrow">Efficiency · net per streaming hour</div><div class="hero-mid">${m.rate!=null?usd(m.rate)+'<small style="font-size:16px;color:var(--text3)">/h</small>':'—'}</div>
      <div class="kpi-foot">${delta(m.rate,pm?.rate,{fmt:'usd'})}<span class="fine">${fmtDur(m.hours)} streamed</span></div>
      <div class="compare">
@@ -871,7 +883,7 @@ function pageCommand(){
        <div class="row" data-tip="${usd(S.goal)} weekly goal ÷ ${S.weeklyHours} planned hours"><span>Needed for goal</span><div class="hbar"><i class="gold" style="width:${rq/cmax*100}%"></i></div><b>${usd0(rq)}</b></div>
      </div></div>
    <div><div class="eyebrow">Goals</div>${goalBlock('This week',wk.net,S.goal,sow(now),7*DAY)}${goalBlock('This month',mo.net,S.monthlyGoal,som(now),monthLen)}
-     <p class="fine" style="margin:12px 0 0">Goals count verified payouts and diamond-based estimates only. Change targets in Finance.</p></div>
+     <p class="fine" style="margin:12px 0 0">Goals count verified payouts and diamond estimates (LIVE Center diamonds, or gift coins when those are missing). Change targets in Finance.</p></div>
   </section>`;
   // calendar strip
   const cal=[['Today',sod(now)],['This week',sow(now)],['This month',som(now)],['This year',soy(now)]].map(([l,f])=>{const x=metrics(S.history.filter(r=>r.start>=f));return kpi(l,usd(x.net),{b:badge(x.src),sub:`${x.n} session${x.n===1?'':'s'}${x.pending?` · ${x.pending} pending`:''}`})});
@@ -883,8 +895,8 @@ function pageCommand(){
    ${kpi('Hours streamed',fmtDur(m.hours),{d:delta(m.hours,pm?.hours,{fmt:'h'}),sub:`${m.n} sessions`})}
    ${kpi('Avg concurrent viewers',m.avgV!=null?num(m.avgV):'—',{d:delta(m.avgV,pm?.avgV),b:badge('signal')})}
    ${kpi('Peak concurrent viewers',m.peak!=null?num(m.peak):'—',{d:delta(m.peak,pm?.peak),b:badge('signal')})}
-   ${kpi('Gifts received',num(m.gifts),{d:delta(m.gifts,pm?.gifts),b:badge('signal'),sub:`${numC(m.coins)} gift coins — activity signal, not money`})}
-   ${kpi('Official reward diamonds',m.diamonds!=null?num(m.diamonds):'—',{d:delta(m.diamonds,pm?.diamonds),b:badge('entered'),sub:m.diamonds!=null?`≈ ${usd(m.diamonds*S.diamondRate)} at $${S.diamondRate}/diamond`:'Enter per session in Sessions'})}
+   ${kpi('Gifts received',num(m.gifts),{d:delta(m.gifts,pm?.gifts),b:badge('signal'),sub:`${numC(m.coins)} gift coins`})}
+   ${kpi('Diamonds',m.dAll!=null?num(m.dAll):'—',{d:delta(m.dAll,pm?.dAll),b:m.dCoin>0?badge(m.dCoin<m.dAll?'dmix':'coins'):badge('entered'),sub:m.dAll!=null?`≈ ${usd(m.dAll*S.diamondRate)} at $${S.diamondRate}/diamond${m.dCoin>0?` · ${num(m.dCoin)} from gift coins`:''}`:'No gifts or diamonds yet'})}
    ${kpi('Interactions',num(m.chats+m.shares+m.follows),{d:delta(m.chats+m.shares+m.follows,pm?pm.chats+pm.shares+pm.follows:null),sub:`${num(m.chats)} chats · ${num(m.follows)} follows · ${num(m.shares)} shares`})}
    ${kpi('Likes',numC(m.likes),{d:delta(m.likes,pm?.likes)})}
    ${kpi('Sessions with net data',`${m.nNet} / ${m.n}`,{b:m.pending?badge('pending'):'',sub:m.pending?'Add diamonds to complete':'All sessions have net data'})}
@@ -969,10 +981,10 @@ function pageLive(){
     const ln=liveNet(r),d=duration(r),src=srcOf(r),mo=momentum(r);
     const last5=x=>{const f=Math.floor((Date.now()-r.start)/MIN);let s=0;for(let i=Math.max(0,f-5);i<f;i++)s+=r.minutes[i]?.[x]||0;return s};
     h+=`<div class="grid g-4 mt">
-     ${kpi('Session earnings',ln!=null?usd(ln):'—',{b:badge(src),sub:src==='pending'?'Calibrate in Settings for a live estimate, or add diamonds after the stream':src==='calibrated'?`${num(r.coins)} coins × $${S.liveRate}/coin`:''})}
+     ${kpi('Session earnings',ln!=null?usd(ln):'—',{b:badge(src),sub:src==='pending'?'Starts counting with the first gift':src==='coins'?`${num(r.coins)} coins ≈ ${num(coinDiamonds(r))} diamonds × $${S.diamondRate}`:src==='calibrated'?`${num(r.coins)} coins × $${S.liveRate}/coin`:''})}
      ${kpi('Hourly rate',ln!=null&&d>=MINH?usd(ln/d)+'/h':'—',{sub:`Target ${usd(requiredRate())}/h · baseline ${usd(legacyRate())}/h`})}
      ${kpi('Viewers',num(r.viewers),{sub:`Peak ${num(r.peak)}`,b:badge('signal')})}
-     ${kpi('Gift coins',num(r.coins),{sub:`${num(r.gifts)} gifts · ${r.gifters.length} gifters — not diamonds`,b:badge('signal')})}
+     ${kpi('Gift coins',num(r.coins),{sub:`${num(r.gifts)} gifts · ${r.gifters.length} gifters`,b:badge('signal')})}
      ${kpi('Chat / min',(last5('ch')/5).toFixed(1),{sub:`${num(r.chats)} chats this session`})}
      ${kpi('New followers',num(r.follows),{sub:`${num(r.shares)} shares · ${num(r.subs)} subs`})}
      ${kpi('Likes',numC(r.likes),{sub:`${numC(last5('l'))} in last 5 min`})}
@@ -1011,16 +1023,136 @@ function pageSessions(){
   const b=rangeBounds(),rs=S.history.filter(r=>inB(r,b)).sort((a,b)=>b.start-a.start);
   const pend=rs.filter(r=>net(r)===null).length;
   let h=rangeBar(`Showing ${rs.length} of ${S.history.length} sessions`);
-  h+=`<section class="card"><div class="card-head"><h3>Session archive</h3><div style="display:flex;gap:8px;flex-wrap:wrap">${btn('new-session','+ Add past session','sm')}</div></div>
-   ${pend?`<div class="banner warn">${pend} session${pend>1?'s need':' needs'} reward diamonds or a payout. Find the session in TikTok LIVE Center → copy “Diamonds” into the column below. A verified payout overrides the diamond estimate; TikTok's share is never deducted twice.</div>`:''}
+  h+=`<section class="card"><div class="card-head"><h3>Session archive</h3><div style="display:flex;gap:8px;flex-wrap:wrap">${btn('lc-open','Paste from LIVE Center','sm')}${btn('new-session','+ Add past session','sm')}</div></div>
+   ${pend?`<div class="banner warn">${pend} session${pend>1?'s have':' has'} no earnings data yet. Use “Paste from LIVE Center” in Stream History, or type the diamonds into the column below. A verified payout overrides the diamond estimate; TikTok's share is never deducted twice.</div>`:''}
    ${rs.length?`<div class="scroll"><table><thead><tr><th>Date</th><th class="num">Duration</th><th>Format · setup</th><th class="num">Peak</th><th class="num">Gift coins</th><th class="num">Reward diamonds</th><th class="num">Verified payout $</th><th class="num">Net</th><th class="num">Net/h</th><th>Source</th><th></th></tr></thead><tbody>
-   ${rs.map(r=>{const n=net(r),rt=rate(r),imp=r.source==='import';return `<tr><td>${fmtDT(r.start)}${imp?' <span class="badge b-hist">Imported</span>':''}</td><td class="num">${fmtDur(duration(r))}</td><td>${esc(r.format||'—')}<br><span class="fine">${esc(r.setup||'')}</span></td>
-     <td class="num">${imp&&!r.peak?'—':num(r.peak)}</td><td class="num">${imp&&!r.coins?'—':num(r.coins)}</td>
+   ${rs.map(r=>{const n=net(r),rt=rate(r),imp=r.source==='import',noTf=imp||r.source==='livecenter';return `<tr><td>${fmtDT(r.start)}${imp?' <span class="badge b-hist">Imported</span>':''}${r.source==='livecenter'?' '+badge('livecenter'):''}</td><td class="num">${fmtDur(duration(r))}</td><td>${esc(r.format||'—')}<br><span class="fine">${esc(r.setup||'')}</span></td>
+     <td class="num">${noTf&&!r.peak?'—':num(r.peak)}</td><td class="num">${noTf&&!r.coins?'—':num(r.coins)}</td>
      <td class="num"><input type="number" min="0" step="1" data-sid="${r.id}" data-field="diamonds" data-k="d-${r.id}" value="${r.diamonds??''}" placeholder="—"></td>
      <td class="num"><input type="number" min="0" step="0.01" data-sid="${r.id}" data-field="payout" data-k="p-${r.id}" value="${r.payout??''}" placeholder="—"></td>
      <td class="num"><b>${n===null?'—':usd(n)}</b></td><td class="num">${rt===null?'—':usd(rt)}</td><td>${badge(srcOf(r)==='calibrated'?'pending':srcOf(r))}</td><td><button class="btn sm ghost" data-act="open-session" data-id="${r.id}">Details</button></td></tr>`}).join('')}
    </tbody></table></div>`:'<div class="empty">No sessions in this range.</div>'}
-   <p class="fine">Net = verified payout if entered, otherwise reward diamonds × $${S.diamondRate} (set in Settings), otherwise an imported TikTok USD estimate. Gift coins from TikFinity are never converted automatically.</p></section>`;
+   <p class="fine">Net = verified payout if entered, otherwise reward diamonds × $${S.diamondRate} (set in Settings), otherwise an imported TikTok USD estimate, otherwise gift coins × ${S.coinDiamond} diamond${S.coinDiamond===1?'':'s'} per coin (Settings). Typed or pasted diamonds always replace the coin estimate.</p></section>`;
+  return h;
+}
+/* ------------------- LIVE CENTER PASTE (Alex copies, we read) -------------------
+   TikTok has no public API for LIVE Center, so Alex copies the LIVE analysis text and pastes it.
+   Numbers are matched by their label; nothing is saved before the preview is confirmed.
+   Stored in r.lc (new field). Only "Diamonds" touches money (it fills r.diamonds). */
+const LC_LABELS={'total views':'views','diamonds':'diamonds','gifters':'gifters','new followers':'follows','comments':'comments','likes':'likes','shares':'shares',
+  'unique viewers':'unique','active watch viewers':'active','average watch time':'avgWatch','avg. watch time':'avgWatch','peak concurrent viewers':'peak',
+  'average concurrent viewers':'avgCcv','duration':'durationMin','start time':'startTxt','end time':'endTxt'};
+const LC_FIELDS=[['diamonds','Diamonds'],['views','Total views'],['unique','Unique viewers'],['active','Active watch viewers'],['peak','Peak concurrent viewers'],
+  ['avgCcv','Average concurrent viewers'],['avgWatch','Average watch time'],['follows','New followers'],['comments','Comments'],['likes','Likes'],['shares','Shares'],['gifters','Gifters'],['durationMin','Duration']];
+const MONTHS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const fmtSecs=s=>{if(!isNum(s))return '—';s=Math.round(+s);return s>=3600?Math.floor(s/3600)+'h '+String(Math.floor(s/60)%60).padStart(2,'0')+'m':Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s'};
+function lcSecs(t){const s=String(t).trim().toLowerCase();let m=s.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);if(m)return m[3]!=null?(+m[1])*3600+(+m[2])*60+(+m[3]):(+m[1])*60+(+m[2]);
+  m=s.replace(/\s+/g,'').match(/^(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)m(?:in)?)?(?:(\d+(?:\.\d+)?)s(?:ec)?)?$/);if(!m||!(m[1]||m[2]||m[3]))return null;return (+(m[1]||0))*3600+(+(m[2]||0))*60+(+(m[3]||0))}
+function lcDate(txt,year){const m=String(txt).trim().match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(?:(\d{4}),?\s+)?(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?$/);if(!m)return null;
+  const mo=MONTHS.indexOf(m[1].slice(0,3).toLowerCase());if(mo<0)return null;let h=+m[4];if(m[6]){const pm=/p/i.test(m[6]);if(h===12)h=pm?12:0;else if(pm)h+=12}
+  const t=new Date(m[3]?+m[3]:year,mo,+m[2],h,+m[5]).getTime();return Number.isFinite(t)?t:null}
+function parseLC(text){
+  const lines=String(text||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean),raw={},used=new Set();
+  const lab=s=>s.toLowerCase().replace(/[:：]\s*$/,'').replace(/\s+/g,' ').trim();
+  const isVal=s=>/^\d[\d.,\s]*[kKmM]?$/.test(s)||lcSecs(s)!==null;
+  lines.forEach((ln,i)=>{
+    const kv=ln.match(/^([^:：]+)[:：]\s*(.+)$/);
+    if(kv&&LC_LABELS[lab(kv[1])]){const k=LC_LABELS[lab(kv[1])];if(!(k in raw)){raw[k]=kv[2].trim();used.add(i)}return}
+    const k=LC_LABELS[lab(ln)];if(!k||k in raw)return;
+    if(i>0&&!used.has(i-1)&&isVal(lines[i-1])){raw[k]=lines[i-1];used.add(i-1);used.add(i)}
+    else if(i+1<lines.length&&isVal(lines[i+1])){raw[k]=lines[i+1];used.add(i+1);used.add(i)}});
+  const vals={};
+  for(const [k,v] of Object.entries(raw)){if(k==='startTxt'||k==='endTxt')continue;
+    const n=k==='avgWatch'?lcSecs(v):k==='durationMin'?(lcSecs(v)??NaN)/60:pnum(v);if(isNum(n)&&n>=0)vals[k]=k==='avgWatch'||k==='durationMin'?Math.round(n*100)/100:n}
+  const first=lines[0]||'';const title=!used.has(0)&&!LC_LABELS[lab(first)]&&!isVal(first)&&!/^key metrics$/i.test(first)?first.slice(0,120):'';
+  return {vals,title,startTxt:raw.startTxt||'',endTxt:raw.endTxt||''};
+}
+const lcFmt=(k,v)=>k==='avgWatch'?fmtSecs(v):k==='durationMin'?fmtDur(v/60):num(v);
+let lcState=null;
+function openLc(id){
+  const r=id?S.history.find(x=>x.id===id):null;lcState={id:r?r.id:null,res:null};
+  $('#modal').innerHTML=`<div class="modal-head"><h2>Paste from LIVE Center</h2>${r?`<span class="pill">${esc(fmtDT(r.start))}</span>`:''}<span style="margin-left:auto"></span>${btn('close-modal','Close','ghost sm')}</div>
+  <div class="modal-body"><p class="muted" style="margin-top:0">In TikTok LIVE Center, open the analysis of one LIVE, select the summary (title, start time, key metrics), copy it and paste it here. Nothing is saved until you press Save.</p>
+   <label class="f"><span>LIVE Center text</span><textarea id="lc-text" rows="9" placeholder="Stream title&#10;Start time: Dec 5, 2:01 AM&#10;End time: Dec 5, 2:44 AM&#10;Duration: 42m&#10;Key metrics&#10;1,140&#10;Total views&#10;71&#10;Diamonds&#10;..."></textarea></label>
+   <div class="btn-row">${btn('lc-read','Read numbers','primary')}</div><div id="lc-prev"></div></div>`;
+  if(!$('#modal').open)$('#modal').showModal();$('#lc-text')?.focus();
+}
+function lcRead(){
+  if(!lcState)return;const p=parseLC($('#lc-text')?.value),v=p.vals,box=$('#lc-prev');
+  if(!Object.keys(v).length){lcState.res=null;box.innerHTML='<div class="banner warn mt">No LIVE Center numbers found. Copy the whole summary, including labels like “Diamonds” and “Total views”.</div>';return}
+  let r=lcState.id!=null?S.history.find(x=>x.id===lcState.id):null;
+  const yr=new Date(r?r.start:Date.now()).getFullYear(),dt=y=>[p.startTxt?lcDate(p.startTxt,y):null,p.endTxt?lcDate(p.endTxt,y):null];
+  let [st,en]=dt(yr);if(!r&&st&&st>Date.now()+DAY)[st,en]=dt(yr-1);
+  if(st&&en&&en<st)en+=DAY;if(st&&!en&&v.durationMin)en=st+v.durationMin*MIN;
+  if(!r&&st)r=S.history.filter(x=>Math.abs(x.start-st)<=45*MIN||(en&&x.start<en&&x.end>st)).sort((a,b)=>Math.abs(a.start-st)-Math.abs(b.start-st))[0]||null;
+  if(!r&&!st){lcState.res=null;box.innerHTML='<div class="banner warn mt">Numbers found, but no “Start time” line, so the LIVE cannot be placed in your history. Copy the summary including Start time, or open the matching session (Sessions → Details) and paste there.</div>';return}
+  const warn=lcState.id!=null&&st&&Math.abs(r.start-st)>90*MIN?`This text says the LIVE started ${fmtDT(st)}, but this session started ${fmtDT(r.start)}. Check that you copied the right LIVE.`:'';
+  lcState.res={target:r?r.id:null,vals:v,st,en,title:p.title};
+  const cur=r?.lc||{};
+  const rows=LC_FIELDS.filter(([k])=>k in v).map(([k,l])=>{const old=k==='diamonds'?r?.diamonds:cur[k];return `<tr><td>${l}</td><td class="num"><b>${lcFmt(k,v[k])}</b></td><td class="num">${isNum(old)?lcFmt(k,old):'—'}</td></tr>`}).join('');
+  box.innerHTML=`<div class="section-title"><h2>Found ${Object.keys(v).length} number${Object.keys(v).length===1?'':'s'}</h2><span>${r?`Updates the LIVE of ${esc(fmtDT(r.start))}`:`New LIVE · ${esc(fmtDT(st))}`}</span></div>
+   ${warn?`<div class="banner warn">${esc(warn)}</div>`:''}${!r?'<p class="fine" style="margin-top:0">No recorded LIVE matches this time, so it will be added to your history as a LIVE Center stream.</p>':''}
+   ${p.title?`<div class="kv"><span>Title</span><b>${esc(p.title)}</b></div>`:''}
+   <div class="scroll"><table><thead><tr><th>Box</th><th class="num">From LIVE Center</th><th class="num">Saved now</th></tr></thead><tbody>${rows}</tbody></table></div>
+   ${'diamonds' in v?`<p class="fine">${num(v.diamonds)} diamonds × $${S.diamondRate} = <b class="goldt">${usd(v.diamonds*S.diamondRate)}</b>. LIVE Center diamonds replace any typed value or gift-coin estimate for this LIVE.</p>`:''}
+   <div class="btn-row">${btn('lc-save','Save to history','primary')}${btn('close-modal','Cancel','ghost')}</div>`;
+}
+function lcSave(){
+  const x=lcState?.res;if(!x)return;const v=x.vals,lc={};
+  for(const [k] of LC_FIELDS)if(k in v)lc[k]=v[k];lc.pastedAt=Date.now();
+  let r=x.target!=null?S.history.find(h=>h.id===x.target):null,isNew=false;
+  if(!r){if(!x.st)return;const en=x.en&&x.en>x.st?x.en:x.st+Math.max(1,v.durationMin||0)*MIN;
+    r=normSession({id:uniqueId(),start:x.st,end:en,source:'livecenter',coins:0,peak:v.peak??0,likes:v.likes??0,follows:v.follows??0,shares:v.shares??0,chats:v.comments??0});isNew=true}
+  r.lc={...(r.lc||{}),...lc};if('diamonds' in v)r.diamonds=v.diamonds;if(!r.title&&x.title)r.title=x.title;
+  touch(r);if(isNew)S.history.push(r);lcState=null;save();$('#modal').close();render();
+  toast(isNew?'LIVE added from LIVE Center.':'LIVE Center numbers saved.');
+}
+function lcSection(r){const lc=r.lc||{},keys=LC_FIELDS.filter(([k])=>isNum(lc[k]));
+  return `<section class="card mt"><div class="card-head"><h3>From TikTok LIVE Center</h3>${keys.length?badge('entered'):''}<span style="margin-left:auto"></span>${btn('lc-open',keys.length?'Paste again':'Paste from LIVE Center','sm',`data-id="${r.id}"`)}</div>
+   ${keys.length?`<div class="lc-grid">${keys.map(([k,l])=>`<div class="kv"><span>${l}</span><b>${lcFmt(k,lc[k])}</b></div>`).join('')}</div><p class="fine">Pasted ${isNum(lc.pastedAt)?fmtDT(lc.pastedAt):''}.</p>`
+   :'<p class="fine" style="margin:0">Copy this LIVE’s analysis from TikTok LIVE Center and paste it to save its diamonds, views, watch time and more.</p>'}</section>`}
+
+/* ------------------------- STREAM HISTORY ------------------------- */
+const lcv=(r,k)=>isNum(r.lc?.[k])?+r.lc[k]:null;
+const avgSamples=r=>{const a=(r.samples||[]).map(s=>+s.n).filter(Number.isFinite);return a.length?mean(a):null};
+const dSrc=r=>isNum(r.lc?.diamonds)&&+r.lc.diamonds===+r.diamonds?'LIVE Center':isNum(r.diamonds)?'entered':coinDiamonds(r)!==null?'from gift coins':'';
+const SH=[   // key, label, value per stream, format, how the box totals it
+  ['diamonds','Diamonds',diamondsOf,num,'sum'],
+  ['earnings','Earnings',net,usd,'sum'],
+  ['views','Total views',r=>lcv(r,'views'),num,'sum'],
+  ['unique','Unique viewers',r=>lcv(r,'unique'),num,'sum'],
+  ['peak','Peak viewers',r=>lcv(r,'peak')??(+r.peak>0?+r.peak:null),num,'max'],
+  ['avgCcv','Avg concurrent viewers',r=>lcv(r,'avgCcv')??avgSamples(r),num,'avg'],
+  ['active','Active watch viewers',r=>lcv(r,'active'),num,'sum'],
+  ['avgWatch','Avg watch time',r=>lcv(r,'avgWatch'),fmtSecs,'avg'],
+  ['follows','New followers',r=>lcv(r,'follows')??(isNum(r.follows)?+r.follows:null),num,'sum'],
+  ['comments','Comments',r=>lcv(r,'comments')??(isNum(r.chats)?+r.chats:null),num,'sum'],
+  ['likes','Likes',r=>lcv(r,'likes')??(isNum(r.likes)?+r.likes:null),num,'sum'],
+  ['shares','Shares',r=>lcv(r,'shares')??(isNum(r.shares)?+r.shares:null),num,'sum'],
+  ['gifters','Gifters',r=>lcv(r,'gifters')??(r.source==='import'||r.source==='livecenter'?null:new Set([...(r.gifters||[]),...Object.keys(r.giftTotals||{})]).size),num,'sum'],
+  ['hours','Time streamed',r=>duration(r)*3600,fmtSecs,'sum']];
+function pageStreams(){
+  const b=rangeBounds(),rs=S.history.filter(r=>inB(r,b)).sort((a,c)=>a.start-c.start);
+  const sel=SH.find(x=>x[0]===S.ui.shMetric)||SH[0],[k,l,f,fmt]=sel;
+  let h=rangeBar(`${rs.length} stream${rs.length===1?'':'s'} · ${esc(b.label)}`);
+  h+=`<div class="section-title" style="margin-top:4px"><h2>Every box</h2><span>Click a box to see its stream-by-stream history</span><span style="margin-left:auto"></span>${btn('lc-open','+ Paste from LIVE Center','primary sm')}</div>`;
+  h+=`<div class="sh-grid">${SH.map(([key,lab,fn,fm,agg])=>{const vals=rs.map(fn).filter(isNum).map(Number);const tot=!vals.length?null:agg==='sum'?sum(vals):agg==='max'?Math.max(...vals):mean(vals);
+    return `<div class="kpi sh-tile${key===k?' on':''}" data-act="sh-metric" data-m="${key}" role="button"><div class="kpi-label">${lab}</div><div class="kpi-value">${tot==null?'—':fm(tot)}</div><div class="kpi-sub">${vals.length?`${agg==='sum'?`avg ${fm(mean(vals))} per stream`:agg==='max'?'best stream':'average per stream'} · ${vals.length}/${rs.length}`:'Paste from LIVE Center to fill'}</div></div>`}).join('')}</div>`;
+  const pts=rs.map(r=>({r,v:f(r)})),have=pts.filter(p=>isNum(p.v));
+  const axis=k==='earnings'?usdC:(k==='avgWatch'||k==='hours')?fmtSecs:numC;
+  const data=pts.map(({r,v})=>({value:isNum(v)?+v:0,cls:!isNum(v)?'pend':(k==='diamonds'||k==='earnings')?'gold':'',label:fmtDay(r.start),
+    tip:`${fmtDT(r.start)}${r.title?'\n'+r.title:''}\n${l}: ${isNum(v)?fmt(v):'no data yet'}${k==='diamonds'&&isNum(v)?' ('+dSrc(r)+')':''}`}));
+  const best=have.length?have.reduce((a,c)=>+c.v>+a.v?c:a):null,avg=have.length?mean(have.map(p=>+p.v)):null,last=have.at(-1);
+  h+=`<section class="card mt"><div class="card-head"><h3>${l} · stream by stream</h3><span class="hint">Hover a bar to see the stream${pts.length>have.length?' · striped = no data yet':''}</span></div>
+   <div class="grid g-3" style="margin-bottom:16px">${kpi('Best stream',best?fmt(best.v):'—',{sub:best?esc(fmtDT(best.r.start)):''})}${kpi('Average per stream',avg!=null?fmt(avg):'—',{sub:`${have.length} stream${have.length===1?'':'s'} with data`})}${kpi('Latest stream',last?fmt(last.v):'—',{sub:last?esc(fmtDT(last.r.start))+(avg&&have.length>1?` · ${+last.v>=avg?'<span class="up">above</span>':'<span class="down">below</span>'} average`:''):''})}</div>
+   ${bars(data,{h:220,fmt:axis,empty:'No streams in this range'})}</section>`;
+  const C=['diamonds','earnings','views','peak','avgWatch','follows','comments','likes','gifters'].map(x=>SH.find(s=>s[0]===x));
+  h+=`<section class="card mt"><div class="card-head"><h3>Stream history</h3><span class="hint">Newest first · click a date for the full details</span></div>
+   ${rs.length?`<div class="scroll"><table class="sh-table"><thead><tr><th>Stream</th><th class="num">Duration</th>${C.map(c=>`<th class="num">${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>
+   ${rs.slice().reverse().map(r=>`<tr><td><span role="button" data-act="open-session" data-id="${r.id}" class="goldt" style="cursor:pointer;white-space:nowrap">${esc(fmtDT(r.start))}</span>${r.source==='livecenter'?' '+badge('livecenter'):''}${r.title?`<br><span class="fine">${esc(r.title.slice(0,48))}</span>`:''}</td><td class="num">${fmtDur(duration(r))}</td>
+     ${C.map(([key,,fn,fm])=>{const v=fn(r);const approx=key==='diamonds'&&isNum(v)&&!isNum(r.diamonds);return `<td class="num"${approx?' data-tip="Estimated from gift coins. Paste from LIVE Center for the exact number."':''}>${isNum(v)?(approx?'≈ ':'')+fm(v):'—'}</td>`}).join('')}
+     <td>${btn('lc-open','Paste','sm ghost',`data-id="${r.id}" data-tip="Paste this LIVE from TikTok LIVE Center"`)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No streams in this range.</div>'}
+   <p class="fine">LIVE Center numbers are used when pasted; otherwise TikFinity’s own count. Diamonds: LIVE Center or typed value, otherwise gift coins × ${S.coinDiamond} (≈).</p></section>`;
   return h;
 }
 function openSession(id,isNew=false){
@@ -1030,7 +1162,7 @@ function openSession(id,isNew=false){
   const n=net(r);
   $('#modal').innerHTML=`<div class="modal-head"><h2>${isNew?'Add past session':fmtDT(r.start)}</h2>${isNew?'':badge(srcOf(r)==='calibrated'?'pending':srcOf(r))}<span style="margin-left:auto"></span>${btn('close-modal','Close','ghost sm')}</div>
   <div class="modal-body">
-   ${isNew?'':`<div class="grid g-4">${kpi('Net',n===null?'—':usd(n),{b:badge(srcOf(r)==='calibrated'?'pending':srcOf(r))})}${kpi('Duration',fmtDur(duration(r)),{sub:rate(r)!=null?usd(rate(r))+'/h':''})}${kpi('Peak viewers',r.peak!=null?num(r.peak):'—',{})}${kpi('Gift coins',num(r.coins),{sub:`${num(r.gifts)} gifts · ${r.gifters.length} gifters`})}</div>`}
+   ${isNew?'':`<div class="grid g-4">${kpi('Net',n===null?'—':usd(n),{b:badge(srcOf(r)==='calibrated'?'pending':srcOf(r))})}${kpi('Duration',fmtDur(duration(r)),{sub:rate(r)!=null?usd(rate(r))+'/h':''})}${kpi('Peak viewers',r.peak!=null?num(r.peak):'—',{})}${kpi('Gift coins',num(r.coins),{sub:`${num(r.gifts)} gifts · ${r.gifters.length} gifters`})}</div>${lcSection(r)}`}
    <div class="section-title" style="margin-top:${isNew?0:22}px"><h2>Details</h2><span>Corrections are saved to this session only</span></div>
    <div class="form">${f('start','Start','datetime-local')}${f('end','End','datetime-local')}${f('diamonds','Official reward diamonds','number','min="0" step="1"')}${f('payout','Verified net payout (USD)','number','min="0" step="0.01"')}
     ${f('peak','Peak viewers','number','min="0" step="1"')}${f('format','Format')}${f('setup','Lighting / setup')}${f('genre','Genre / artists')}${f('test','Experiment tag')}${f('title','Stream title')}
@@ -1319,8 +1451,10 @@ function pageSettings(){
    <section class="card"><div class="card-head"><h3>Earnings calibration</h3></div>
     <label class="f"><span>USD per official reward diamond</span><input type="number" min="0.00001" step="0.00001" id="c-dr" value="${S.diamondRate}"></label>
     <p class="fine">Provisional $0.005 (1,000 diamonds ≈ ${usd(1000*S.diamondRate)}). Adjust once you compare against real payouts.</p>
-    <label class="f mt"><span>Optional: USD net per TikFinity gift coin (live estimate)</span><input type="number" min="0.000001" step="0.000001" id="c-lr" value="${S.liveRate??''}" placeholder="Uncalibrated"></label>
-    <p class="fine">Gift coins are not reward diamonds. Leave this blank until you've compared fully captured sessions with real payouts. It only powers the in-stream estimate and never overrides diamonds or payouts.${cal?`<br><b class="goldt">Suggestion: $${cal.rate.toFixed(6)} per coin</b>, based on ${cal.n} session${cal.n>1?'s':''} with both a payout and captured gift coins.`:''}</p>
+    <label class="f mt"><span>Diamonds per TikFinity gift coin</span><input type="number" min="0" step="0.01" id="c-cd" value="${S.coinDiamond}"></label>
+    <p class="fine">Checked Dec 5 2026: 71 gift coins = 71 diamonds in LIVE Center, so 1 coin = 1 diamond. Streams without typed or pasted diamonds are estimated from their gift coins. Set 0 to turn this off.</p>
+    <label class="f mt"><span>Old method, only used when diamonds per coin is 0: USD net per gift coin</span><input type="number" min="0.000001" step="0.000001" id="c-lr" value="${S.liveRate??''}" placeholder="Uncalibrated"></label>
+    <p class="fine">Leave blank unless you turned the coin estimate off above. It never overrides diamonds or payouts.${cal?`<br><b class="goldt">Suggestion: $${cal.rate.toFixed(6)} per coin</b>, based on ${cal.n} session${cal.n>1?'s':''} with both a payout and captured gift coins.`:''}</p>
     <div class="btn-row">${btn('save-rates','Save rates','primary')}${cal?btn('apply-cal','Use suggestion','sm'):''}</div></section>
    <section class="card"><div class="card-head"><h3>Privacy & retention</h3></div>
     <label class="f"><span>Anonymize supporter names and delete raw event logs for sessions older than (days, 0 = keep)</span><input type="number" min="0" max="3650" data-setting="retentionDays" data-k="s-ret" value="${S.settings.retentionDays}"></label>
@@ -1388,6 +1522,10 @@ function act(a,ds){
     case 'new-session':openSession(null,true);break;
     case 'close-modal':$('#modal').close();break;
     case 'save-session':saveModalSession();break;
+    case 'lc-open':openLc(ds.id?+ds.id:null);break;
+    case 'lc-read':lcRead();break;
+    case 'lc-save':lcSave();break;
+    case 'sh-metric':S.ui.shMetric=ds.m;saveSoon();render();break;
     case 'delete-session':{const r=modalSession;if(r&&confirm(`Permanently delete the session from ${fmtDT(r.start)}? This cannot be undone (unless you have a backup).`)){S.history=S.history.filter(x=>x.id!==r.id);S.pendingDeletes.push(r.id);save();$('#modal').close();render();cloudPush(true);toast('Session deleted.')}break}
     case 'export-session':{const r=modalSession;if(r)download(`session-${new Date(r.start).toISOString().slice(0,10)}.json`,JSON.stringify(r,null,2),'application/json');break}
     case 'new-exp':S.experiments.unshift({id:Date.now(),name:'New experiment',hypothesis:'',variable:'setup',metric:'rate',a:'',b:'',from:new Date().toISOString().slice(0,10),to:'',status:'running',conclusion:''});save();render();break;
@@ -1397,7 +1535,7 @@ function act(a,ds){
     case 'add-withdrawal':S.withdrawals.push({id:Date.now(),date:new Date().toISOString().slice(0,10),amount:'',note:''});save();render();break;
     case 'del-withdrawal':S.withdrawals=S.withdrawals.filter(x=>x.id!==+ds.id);save();render();break;
     case 'save-params':{const g=+$('#p-goal').value,mg=+$('#p-mgoal').value,h=+$('#p-hours').value,r=+$('#p-rate').value;if(!(g>0&&mg>0&&h>0&&h<=168&&r>0))return toast('Enter positive values (hours ≤ 168).');S.goal=g;S.monthlyGoal=mg;S.weeklyHours=h;S.diamondRate=r;save();render();toast('Targets saved.');break}
-    case 'save-rates':{const d=+$('#c-dr').value,l=$('#c-lr').value.trim();if(!(d>0)||(l&&!(+l>0)))return toast('Enter positive rates, or leave the live calibration blank.');S.diamondRate=d;S.liveRate=l?+l:null;save();render();toast('Rates saved.');break}
+    case 'save-rates':{const d=+$('#c-dr').value,l=$('#c-lr').value.trim(),cdv=$('#c-cd').value.trim(),cd=+cdv;if(!(d>0)||(l&&!(+l>0))||cdv===''||!(cd>=0))return toast('Enter positive rates (diamonds per coin can be 0), or leave the old live calibration blank.');S.diamondRate=d;S.liveRate=l?+l:null;S.coinDiamond=cd;save();render();toast('Rates saved.');break}
     case 'apply-cal':{const c=calibrationSuggestion();if(c){S.liveRate=+c.rate.toFixed(6);save();render();toast('Live calibration applied.')}break}
     case 'import-commit':commitImport();break;
     case 'import-cancel':imp=null;render();break;
