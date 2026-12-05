@@ -1,0 +1,1384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JARVIS · Olympus — AlexTheSpartan</title>
+<style>
+:root{
+  --bg:#06080c;--bg2:#0a0e15;--card:#0e131c;--card2:#121a26;--line:#1c2635;--line2:#2a384c;
+  --text:#eef1f6;--text2:#a7b3c4;--text3:#6c7a8e;
+  --gold:#d6b26a;--gold2:#f1dcaa;--gold-dim:#d6b26a22;
+  --blue:#5b9cf5;--blue2:#8fbcff;--green:#45cf9b;--amber:#eeb259;--red:#ef7a7f;--violet:#a99bf5;
+  --r:14px;
+  --serif:"Cormorant Garamond","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:"Segoe UI Variable Text","Segoe UI",Inter,system-ui,-apple-system,sans-serif;
+  --mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 12% -10%,#d6b26a10,transparent 60%),radial-gradient(900px 500px at 100% 0,#5b9cf50d,transparent 60%),var(--bg);color:var(--text);font:14px/1.45 var(--sans);min-height:100vh;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--blue2)}
+::selection{background:#d6b26a44}
+
+/* ---------- layout ---------- */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;border-right:1px solid var(--line);background:linear-gradient(180deg,#0a0e15,#07090e);padding:22px 14px}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px 18px}
+.brand svg{width:38px;height:38px;color:var(--gold);flex:none;filter:drop-shadow(0 0 10px #d6b26a33)}
+.brand b{display:block;font:600 22px/1 var(--serif);letter-spacing:.14em;color:var(--gold2)}
+.brand small{display:block;margin-top:5px;font-size:10px;letter-spacing:.16em;color:var(--text3);text-transform:uppercase}
+.meander{height:8px;margin:0 8px 16px;opacity:.5;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='8' viewBox='0 0 16 8'%3E%3Cpath d='M0 7.5h3.5V.5h7v5h-3v-2' fill='none' stroke='%23d6b26a' stroke-width='1'/%3E%3C/svg%3E") repeat-x}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--text2);font-weight:550;text-align:left;cursor:pointer;position:relative}
+.nav button svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.nav button:hover{background:#ffffff08;color:var(--text)}
+.nav button.on{background:linear-gradient(90deg,#d6b26a1c,#d6b26a08);color:var(--gold2)}
+.nav button.on:before{content:'';position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--gold)}
+.nav .dot{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px #ef7a7f22;animation:pulse 1.6s infinite}
+.side-foot{margin-top:auto;padding:14px 8px 0;border-top:1px solid var(--line);font-size:11px;color:var(--text3)}
+.side-foot .clock{font-variant-numeric:tabular-nums;color:var(--text2);font-size:12px;margin-bottom:4px}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 32px;background:#06080cdd;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topbar h1{margin:0;font:600 26px/1.1 var(--serif);letter-spacing:.02em}
+.topbar .sub{color:var(--text3);font-size:12px}
+.topbar .right{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.page{padding:24px 32px 60px;max-width:1560px;width:100%}
+footer.legal{padding:0 32px 30px;color:var(--text3);font-size:11px;max-width:1560px}
+
+/* ---------- primitives ---------- */
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:inset 0 1px 0 #ffffff07,0 10px 30px #00000030;min-width:0}
+.card h3{margin:0;font-size:12px;font-weight:650;letter-spacing:.11em;text-transform:uppercase;color:var(--text2)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.card-head .hint{font-size:12px;color:var(--text3)}
+.grid{display:grid;gap:14px}
+.g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.g-21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.g-12{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.mt{margin-top:14px}.mt2{margin-top:24px}
+.section-title{display:flex;align-items:baseline;gap:12px;margin:30px 0 12px}
+.section-title h2{margin:0;font:600 21px var(--serif);letter-spacing:.02em}
+.section-title span{color:var(--text3);font-size:12px}
+.muted{color:var(--text2)}.fine{color:var(--text3);font-size:12px;line-height:1.55}
+.up{color:var(--green)}.down{color:var(--red)}.warn{color:var(--amber)}.goldt{color:var(--gold2)}
+.mono{font-family:var(--mono);font-size:12px}
+.empty{padding:28px 10px;text-align:center;color:var(--text3)}
+.banner{border:1px solid #a99bf555;background:#a99bf512;color:#dcd5ff;padding:11px 14px;border-radius:10px;margin-bottom:14px;font-size:13px}
+.banner.warn{border-color:#eeb25966;background:#eeb25912;color:#f7d9a6}
+
+.kpi{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0}
+.kpi-label{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text3)}
+.kpi-value{font-size:26px;font-weight:650;letter-spacing:-.02em;margin:8px 0 6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-foot{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:20px}
+.kpi-sub{margin-top:6px;font-size:11.5px;color:var(--text3)}
+
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:650;letter-spacing:.03em;border:1px solid;white-space:nowrap}
+.badge:before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor}
+.b-ver{color:#7de3b9;border-color:#45cf9b55;background:#45cf9b14}
+.b-est{color:#a9caff;border-color:#5b9cf555;background:#5b9cf514}
+.b-mix{color:#c9c0ff;border-color:#a99bf555;background:#a99bf514}
+.b-hist{color:var(--gold2);border-color:#d6b26a55;background:#d6b26a14}
+.b-rep{color:#b9c3d1;border-color:#6c7a8e66;background:#6c7a8e14}
+.b-pend{color:#f6cf8d;border-color:#eeb25955;background:#eeb25914}
+.b-cal{color:#9fe3f5;border-color:#56c2de55;background:#56c2de12}
+.b-live{color:#ffb0b3;border-color:#ef7a7f66;background:#ef7a7f18}
+.delta{font-size:11.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.delta.flat{color:var(--text3);font-weight:500}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 15px;border-radius:10px;border:1px solid var(--line2);background:#121a26;color:var(--text);font-weight:600;cursor:pointer;white-space:nowrap;transition:border-color .15s,background .15s}
+.btn:hover{border-color:#4a5d78;background:#172131}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:linear-gradient(180deg,#e7c682,#c9a35a);border-color:#e7c682;color:#1b1406}
+.btn.primary:hover{background:linear-gradient(180deg,#efd193,#d3ad63)}
+.btn.danger{border-color:#ef7a7f66;color:#ffc2c4;background:#ef7a7f10}
+.btn.danger:hover{background:#ef7a7f20}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+
+input,select,textarea{background:#0a0f17;border:1px solid var(--line2);border-radius:9px;padding:9px 11px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px #d6b26a22}
+input[type=checkbox]{width:auto;accent-color:var(--gold)}
+input[type=file]{padding:7px}
+textarea{resize:vertical}
+label.f{display:block;font-size:12px;color:var(--text2)}
+label.f>span{display:block;margin-bottom:6px;font-weight:550}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form .wide{grid-column:1/-1}
+.check{display:flex;gap:10px;align-items:flex-start;padding:10px 0;color:var(--text2)}
+.check b{color:var(--text);font-weight:600}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+
+.chips{display:flex;gap:4px;flex-wrap:wrap;padding:4px;background:#0a0f17;border:1px solid var(--line);border-radius:11px}
+.chips button{border:0;background:transparent;color:var(--text2);padding:6px 11px;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer}
+.chips button:hover{color:var(--text)}
+.chips button.on{background:#d6b26a22;color:var(--gold2)}
+.range-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.range-bar .custom{display:flex;gap:6px;align-items:center}
+.range-bar .custom input{width:150px;padding:6px 9px}
+.range-bar .note{color:var(--text3);font-size:12px}
+
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:99px;border:1px solid var(--line2);background:#0a0f17;font-size:12px;font-weight:600;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--text3)}
+.pill.ok i{background:var(--green);box-shadow:0 0 0 3px #45cf9b25}
+.pill.wait i{background:var(--amber);animation:pulse 1.2s infinite}
+.pill.bad i{background:var(--red)}
+.pill.live{border-color:#ef7a7f77;color:#ffc9cb;background:#ef7a7f12}
+.pill.live i{background:var(--red);animation:pulse 1.2s infinite}
+
+table{width:100%;border-collapse:collapse}
+th{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--text3);font-weight:650;text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid #1c263580;vertical-align:middle;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#ffffff04}
+td.num,th.num{text-align:right}
+td input{padding:6px 8px;width:110px;text-align:right}
+.scroll{overflow-x:auto}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #1c263580;font-size:13px}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--text2)}
+.kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---------- hero ---------- */
+.hero{display:grid;grid-template-columns:1.25fr 1fr 1.1fr;gap:0;padding:0;overflow:hidden;position:relative}
+.hero>div{padding:24px 26px}
+.hero>div+div{border-left:1px solid var(--line)}
+.hero:before{content:'';position:absolute;inset:0;background:radial-gradient(500px 200px at 0 0,#d6b26a14,transparent 70%);pointer-events:none}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:650}
+.hero-num{font:600 52px/1 var(--sans);letter-spacing:-.035em;margin:14px 0 10px;font-variant-numeric:tabular-nums}
+.hero-mid{font:600 38px/1 var(--sans);letter-spacing:-.03em;margin:14px 0 10px;font-variant-numeric:tabular-nums}
+.hero-split{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:12.5px;color:var(--text2)}
+.hero-split b{color:var(--text);font-weight:600}
+.compare{margin-top:16px;display:grid;gap:9px}
+.compare .row{display:grid;grid-template-columns:130px 1fr 70px;gap:10px;align-items:center;font-size:12px;color:var(--text2)}
+.compare .row b{text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+.hbar{height:6px;background:#0a0f17;border-radius:4px;overflow:hidden}
+.hbar i{display:block;height:100%;border-radius:4px;background:var(--blue)}
+.hbar i.gold{background:var(--gold)}.hbar i.grey{background:#56657a}
+.goal{margin-top:14px}
+.goal-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;color:var(--text2)}
+.goal-top b{color:var(--text);font-size:15px;font-variant-numeric:tabular-nums}
+.goal-top small{color:var(--text3);font-weight:500}
+.meter{position:relative;height:9px;background:#0a0f17;border:1px solid var(--line);border-radius:6px;margin:8px 0 6px}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#b88f45,var(--gold2))}
+.meter em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text);border-radius:2px;opacity:.75}
+.goal-foot{font-size:11.5px;color:var(--text3)}
+
+/* ---------- charts ---------- */
+.chart{position:relative;margin-top:6px}
+.chart-grid{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.chart-grid div{height:0;border-top:1px solid #1c2635}
+.chart-grid div:last-child{border-top-color:#2f3d52}
+.chart-grid span{position:absolute;left:0;transform:translateY(-50%);font-size:10.5px;color:var(--text3);background:var(--card);padding-right:6px;font-variant-numeric:tabular-nums}
+.chart-bars{position:absolute;left:46px;right:0;top:0;bottom:0;display:flex;align-items:flex-end;gap:3px}
+.bar-col{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;min-width:2px;cursor:default}
+.bar{width:100%;max-width:38px;background:var(--blue);border-radius:4px 4px 0 0;transition:filter .12s}
+.bar.pend{background:repeating-linear-gradient(135deg,#eeb25955 0 3px,transparent 3px 6px);border:1px solid #eeb25977;border-bottom:0}
+.bar.gold{background:var(--gold)}
+.bar-col:hover .bar{filter:brightness(1.35)}
+.chart-x{display:flex;justify-content:space-between;padding:6px 0 0 46px;font-size:10.5px;color:var(--text3)}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--text2);flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;background:var(--blue)}
+.legend i.pend{background:repeating-linear-gradient(135deg,#eeb25999 0 2px,transparent 2px 4px);border:1px solid #eeb259}
+#tip{position:fixed;z-index:100;pointer-events:none;background:#1a2433;border:1px solid var(--line2);color:var(--text);padding:8px 10px;border-radius:9px;font-size:12px;white-space:pre-line;box-shadow:0 10px 30px #0008;max-width:280px}
+
+/* ---------- lists / feed ---------- */
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #1c263580;font-size:13px}
+.li:last-child{border-bottom:0}
+.li .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.li small{color:var(--text3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rank{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:700;background:#0a0f17;border:1px solid var(--line);color:var(--text2);flex:none}
+.rank.top{border-color:#d6b26a77;color:var(--gold2)}
+.tag{font-size:10px;font-weight:700;letter-spacing:.08em;padding:3px 7px;border-radius:6px;background:#0a0f17;border:1px solid var(--line2);color:var(--text2);flex:none;min-width:58px;text-align:center}
+.tag.GIFT{color:var(--gold2);border-color:#d6b26a55}.tag.BIG{color:#1b1406;background:var(--gold);border-color:var(--gold)}
+.tag.FOLLOW{color:#7de3b9;border-color:#45cf9b55}.tag.SHARE{color:#a9caff;border-color:#5b9cf555}
+.tag.SUB{color:#c9c0ff;border-color:#a99bf555}.tag.MARK{color:#f6cf8d;border-color:#eeb25955}
+.tag.SYS,.tag.END{color:var(--text3)}
+.feed{max-height:380px;overflow:auto}
+.action{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #1c263580}
+.action:last-child{border-bottom:0}
+.action .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;background:#0a0f17;border:1px solid var(--line2)}
+.action .ic.g{color:var(--gold2);border-color:#d6b26a55}.action .ic.a{color:var(--amber);border-color:#eeb25955}.action .ic.b{color:var(--blue2);border-color:#5b9cf555}.action .ic.ok{color:var(--green);border-color:#45cf9b55}
+.action p{margin:0;font-size:13.5px}
+.action .fine{margin-top:3px}
+
+/* ---------- live ---------- */
+.gauge{position:relative;height:12px;border-radius:7px;background:linear-gradient(90deg,#5b9cf544,#1c2635 40%,#1c2635 60%,#d6b26a55);border:1px solid var(--line);margin:16px 0 6px}
+.gauge em{position:absolute;top:-5px;width:4px;height:20px;border-radius:3px;background:var(--text);transform:translateX(-50%);box-shadow:0 0 10px #fff6}
+.gauge-x{display:flex;justify-content:space-between;font-size:10.5px;color:var(--text3)}
+.big-state{font:600 30px/1.1 var(--serif);margin-top:8px}
+.formula{margin-top:12px;padding:10px 12px;border-radius:9px;background:#0a0f17;border:1px solid var(--line);font-size:12px;color:var(--text2);line-height:1.6}
+.elapsed{font:600 42px/1 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin:10px 0}
+
+/* ---------- misc ---------- */
+.bars-list .row{display:grid;grid-template-columns:minmax(90px,1.1fr) 2fr 64px;gap:12px;align-items:center;margin:9px 0;font-size:13px}
+.bars-list .row span{color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars-list .row b{text-align:right;font-variant-numeric:tabular-nums}
+.conf{font-size:10.5px;font-weight:650;padding:2px 7px;border-radius:6px;border:1px solid var(--line2);color:var(--text3);white-space:nowrap}
+.conf.c0{color:var(--text3)}.conf.c1{color:var(--amber);border-color:#eeb25955}.conf.c2{color:var(--blue2);border-color:#5b9cf555}.conf.c3{color:var(--green);border-color:#45cf9b55}
+.rec{padding:14px 16px;border-radius:11px;border:1px solid var(--line);background:#0a0f17;margin-top:10px}
+.rec p{margin:0 0 6px;font-size:14px}
+.rec .fine{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.exp{border:1px solid var(--line);border-radius:var(--r);padding:18px;background:linear-gradient(180deg,var(--card2),var(--card));margin-top:14px}
+.verdict{margin-top:12px;padding:11px 13px;border-radius:9px;border-left:3px solid var(--gold);background:#d6b26a0d;font-size:13px}
+dialog{border:1px solid var(--line2);border-radius:18px;background:var(--bg2);color:var(--text);padding:0;width:min(980px,94vw);max-height:90vh;box-shadow:0 30px 80px #000c}
+dialog::backdrop{background:#000a;backdrop-filter:blur(3px)}
+.modal-head{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg2);z-index:2}
+.modal-head h2{margin:0;font:600 22px var(--serif)}
+.modal-body{padding:20px 22px}
+.toast{position:fixed;right:22px;bottom:22px;z-index:120;background:#1a2433;border:1px solid var(--line2);border-left:3px solid var(--gold);padding:12px 16px;border-radius:10px;box-shadow:0 12px 40px #000a;font-size:13px;max-width:380px;animation:rise .25s both}
+.audience .row{display:grid;grid-template-columns:120px 1fr 44px;gap:10px;align-items:center;margin:8px 0;font-size:13px}
+.audience .row span{color:var(--text2)}.audience .row b{text-align:right}
+details summary{cursor:pointer;color:var(--text2);font-size:13px}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+
+@media (max-width:1250px){.g-5{grid-template-columns:repeat(3,minmax(0,1fr))}.g-4{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr 1fr}.hero>div:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{position:sticky;top:0;z-index:30;height:auto;flex-direction:row;align-items:center;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);gap:10px}
+  .brand{padding:0}.brand small,.brand b,.meander,.side-foot{display:none}
+  .brand svg{width:30px;height:30px}
+  .nav{flex-direction:row;overflow-x:auto;scrollbar-width:none}
+  .nav button{padding:8px 10px;white-space:nowrap}.nav button.on:before{display:none}
+  .topbar{position:static;padding:14px 16px}.page{padding:16px}footer.legal{padding:0 16px 24px}
+  .g-2,.g-3,.g-21,.g-12{grid-template-columns:1fr}
+  .hero{grid-template-columns:1fr}.hero>div+div{border-left:0;border-top:1px solid var(--line)}
+  .hero-num{font-size:42px}.form{grid-template-columns:1fr}
+}
+@media (max-width:560px){.g-4,.g-5{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi-value{font-size:21px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <svg viewBox="0 0 80 80" aria-hidden="true"><path d="M16 42C10 15 35 6 49 11L60 19 64 40 58 59 45 72 42 48 36 48 33 71 20 57 16 42Z" fill="currentColor"/><path d="M22 34L35 38 34 46 22 43M57 34L44 38 45 46 57 43M39 14L39 33" fill="#06080c" stroke="#06080c" stroke-width="2"/><path d="M16 22Q21 3 45 3L58 8 62 16Q40 3 16 22Z" fill="currentColor"/></svg>
+      <div><b>OLYMPUS</b><small>JARVIS · AlexTheSpartan</small></div>
+    </div>
+    <div class="meander"></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot"><div class="clock" id="clock"></div>AXIODOR · local command center</div>
+  </aside>
+  <div class="main">
+    <header class="topbar" id="topbar"></header>
+    <main class="page" id="page"></main>
+    <footer class="legal">Net = creator earnings after TikTok's platform share, before personal income tax. TikFinity gift coins are a live activity signal, not official reward diamonds and not payouts. All data stays in this browser — export backups regularly.</footer>
+  </div>
+</div>
+<dialog id="modal"></dialog>
+<div id="tip" hidden></div>
+<!-- Supabase client (cloud sync). If it can't load, the dashboard keeps working locally. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+/* ============ CLOUD CONFIG — paste your Supabase values here ============
+   Supabase → Project Settings → API (or "Connect"):
+   url = Project URL, key = publishable / anon public key.
+   These two values are designed to be public. Your data is protected by
+   the login + row-level security rules in supabase-setup.sql.            */
+window.JARVIS_CLOUD={url:'https://ktuuzyqqwsuutmdetiqp.supabase.co',key:'sb_publishable_rg2ULXesdMFZQ1wAacMRvg_JqL-tf4r'};
+</script>
+<script>
+(()=>{'use strict';
+/* =====================================================================
+   CORE HELPERS
+   ===================================================================== */
+const KEY='spartan-jarvis-v2';            // same key as V3 → existing data loads unchanged
+const MIN=6e4,HOUR=36e5,DAY=864e5,MINH=0.05;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isNum=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(+v);
+const sum=(a,f)=>a.reduce((s,x)=>s+(f?f(x):x),0);
+const mean=a=>a.length?sum(a)/a.length:null;
+const sdev=a=>{if(a.length<2)return null;const m=mean(a);return Math.sqrt(sum(a,x=>(x-m)**2)/(a.length-1))};
+const usd=n=>isNum(n)?Number(n).toLocaleString('en-US',{style:'currency',currency:'USD'}):'—';
+const usd0=n=>isNum(n)?Number(n).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}):'—';
+const usdC=n=>!isNum(n)?'—':Math.abs(n)>=1e4?'$'+(n/1e3).toFixed(0)+'k':Math.abs(n)>=1e3?'$'+(n/1e3).toFixed(1)+'k':'$'+Math.round(n);
+const num=n=>isNum(n)?Math.round(+n).toLocaleString('en-US'):'—';
+const numC=n=>!isNum(n)?'—':n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?(n/1e3).toFixed(0)+'k':n>=1e3?(n/1e3).toFixed(1)+'k':String(Math.round(n));
+const pct=(n,d=0)=>isNum(n)?(n*100).toFixed(d)+'%':'—';
+const fmtDur=h=>{if(!isNum(h))return '—';const m=Math.round(h*60);return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m'};
+const fmtClock=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const fmtDate=t=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const fmtDay=t=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const fmtDT=t=>new Date(t).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const fmtTime=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'});
+const ago=t=>{const s=Math.round((Date.now()-t)/1000);return s<5?'just now':s<60?s+'s ago':s<3600?Math.floor(s/60)+'m ago':Math.floor(s/3600)+'h ago'};
+const toLocalInput=t=>isNum(t)?new Date(t-new Date(t).getTimezoneOffset()*MIN).toISOString().slice(0,16):'';
+const sod=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+const sow=t=>{const d=new Date(sod(t));d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime()};   // Monday
+const som=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),1).getTime()};
+const soy=t=>new Date(new Date(t).getFullYear(),0,1).getTime();
+const WEEKDAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(16).padStart(8,'0').slice(0,6)};
+const pnum=v=>{if(v===null||v===undefined)return null;let s=String(v).trim().replace(/[$,\s]/g,'');if(s===''||s==='-'||s==='—')return null;let k=1;if(/k$/i.test(s)){k=1e3;s=s.slice(0,-1)}else if(/m$/i.test(s)){k=1e6;s=s.slice(0,-1)}const n=Number(s)*k;return Number.isFinite(n)?n:NaN};
+
+/* Historical baseline — TikTok LIVE Center screenshot, Oct 5 – Dec 3 2026 (never added to totals) */
+const LEGACY={diamonds:191200,views:100700,likes:351000,minutes:659,recTraffic:92};
+const REPORTED={lifetime:34000,bestMonth:10000,bestWeek:3300};
+
+/* =====================================================================
+   STATE (backward compatible with V3: history, active, goal, demo,
+   weeklyHours, plan, diamondRate, liveRate)
+   ===================================================================== */
+const DEFAULT_PLAN={format:'Latin music reactions',setup:'Red LEDs',title:'',test:'Earlier start',notes:'',genre:''};
+const DEFAULT_SETTINGS={wsUrl:'ws://localhost:21213/',autoConnect:true,autoStart:true,idleEndMin:15,retentionDays:0};
+const S={history:[],active:null,goal:500,demo:false,weeklyHours:8,plan:{...DEFAULT_PLAN},diamondRate:.005,liveRate:null,
+  monthlyGoal:2000,expenses:[],withdrawals:[],experiments:[],settings:{...DEFAULT_SETTINGS},errors:[],ui:{range:'30d',from:'',to:'',page:'command'},sharedTs:0,pendingDeletes:[]};
+const DEVICE=(()=>{try{let d=localStorage.getItem('jarvis-device');if(!d){d='dev-'+Math.random().toString(36).slice(2,10);localStorage.setItem('jarvis-device',d)}return d}catch{return 'dev-unknown'}})();
+let storageOK=true;
+
+function normSession(r){
+  r.end=isNum(r.end)?+r.end:null;
+  for(const k of ['peak','viewers','likes','shares','follows','chats','coins'])r[k]=isNum(r[k])?+r[k]:(r.source==='import'?null:0);
+  r.payout=isNum(r.payout)?+r.payout:null;
+  r.diamonds=isNum(r.diamonds)?+r.diamonds:null;
+  r.estUsd=isNum(r.estUsd)?+r.estUsd:null;
+  r.gifters=Array.isArray(r.gifters)?r.gifters:[];
+  r.giftTotals=r.giftTotals&&typeof r.giftTotals==='object'?r.giftTotals:{};
+  r.events=Array.isArray(r.events)?r.events:[];
+  r.buckets=r.buckets&&typeof r.buckets==='object'?r.buckets:{};
+  r.minutes=r.minutes&&typeof r.minutes==='object'?r.minutes:{};
+  r.samples=Array.isArray(r.samples)?r.samples:[];
+  r.marks=Array.isArray(r.marks)?r.marks:[];
+  r.seen=Array.isArray(r.seen)?r.seen:[];
+  if(!isNum(r.gifts))r.gifts=sum(Object.values(r.buckets),b=>+b?.gifts||0);   // V3 sessions: rebuild gift count from 15-min buckets
+  r.subs=+r.subs||0;r.joins=+r.joins||0;
+  r.source=r.source||'live';
+  for(const k of ['format','setup','title','test','notes','genre'])r[k]=r[k]==null?'':String(r[k]);
+  return r;
+}
+function applyState(s){
+  S.history=(Array.isArray(s.history)?s.history:[]).filter(r=>r&&isNum(r.id)&&isNum(r.start)).map(normSession);
+  S.history.forEach(r=>{if(r.end===null)r.end=r.start});
+  S.active=s.active&&isNum(s.active.start)?normSession(s.active):null;
+  S.goal=+s.goal>0?+s.goal:500;
+  S.demo=!!s.demo;
+  S.weeklyHours=+s.weeklyHours>0?+s.weeklyHours:8;
+  S.plan={...DEFAULT_PLAN,...(s.plan||{})};
+  S.diamondRate=isNum(s.diamondRate)&&+s.diamondRate>0?+s.diamondRate:.005;
+  S.liveRate=isNum(s.liveRate)&&+s.liveRate>0?+s.liveRate:null;
+  S.monthlyGoal=+s.monthlyGoal>0?+s.monthlyGoal:2000;
+  S.expenses=Array.isArray(s.expenses)?s.expenses:[];
+  S.withdrawals=Array.isArray(s.withdrawals)?s.withdrawals:[];
+  S.experiments=Array.isArray(s.experiments)?s.experiments:[];
+  S.settings={...DEFAULT_SETTINGS,...(s.settings||{})};
+  S.errors=Array.isArray(s.errors)?s.errors.slice(-100):[];
+  S.ui={range:'30d',from:'',to:'',page:'command',...(s.ui||{})};
+  S.sharedTs=+s.sharedTs||0;
+  S.pendingDeletes=Array.isArray(s.pendingDeletes)?s.pendingDeletes.filter(isNum).map(Number):[];
+}
+function snapshot(){return {version:4,history:S.history,active:S.active,goal:S.goal,demo:S.demo,weeklyHours:S.weeklyHours,plan:S.plan,diamondRate:S.diamondRate,liveRate:S.liveRate,
+  monthlyGoal:S.monthlyGoal,expenses:S.expenses,withdrawals:S.withdrawals,experiments:S.experiments,settings:S.settings,errors:S.errors.slice(-100),ui:S.ui,sharedTs:S.sharedTs,pendingDeletes:S.pendingDeletes}}
+let rev=0;   // bumped on every change; the cloud loop only diffs when it moved
+const touch=r=>{if(r)r._ts=Date.now()};
+function save(){rev++;clearTimeout(saveT);saveT=null;
+  /* shared settings edited on this computer → stamp them so the newest edit wins in the cloud */
+  const ss=JSON.stringify(sharedPayload());if(ss!==lastSharedSig){lastSharedSig=ss;S.sharedTs=Date.now()}
+try{localStorage.setItem(KEY,JSON.stringify(snapshot()));if(!storageOK){storageOK=true}}catch(e){if(storageOK){storageOK=false;logErr('Could not save to browser storage ('+(e.name||'error')+'). Export a backup now.')}}}
+let saveT=null;const saveSoon=()=>{rev++;if(!saveT)saveT=setTimeout(save,1500)};
+try{applyState(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{storageOK=false}
+let page=S.ui.page||'command';
+let lastSharedSig=JSON.stringify(sharedPayload());
+
+/* =====================================================================
+   FINANCIAL MODEL
+   net(r): verified payout  >  reward diamonds × rate  >  imported TikTok USD estimate
+   TikFinity gift coins are never treated as diamonds. No double platform deduction.
+   ===================================================================== */
+function net(r){if(!r)return null;if(isNum(r.payout)&&+r.payout>=0)return +r.payout;if(isNum(r.diamonds)&&+r.diamonds>=0)return +r.diamonds*S.diamondRate;if(isNum(r.estUsd)&&+r.estUsd>=0)return +r.estUsd;return null}
+function liveNet(r){const n=net(r);if(n!==null)return n;return r&&S.liveRate!=null&&r.coins>0?r.coins*S.liveRate:null}
+function srcOf(r){return isNum(r?.payout)?'verified':(isNum(r?.diamonds)||isNum(r?.estUsd))?'estimated':(S.liveRate!=null&&r?.coins>0)?'calibrated':'pending'}
+const duration=r=>Math.max(0,((r.end||Date.now())-r.start)/HOUR);
+const rate=r=>{const n=net(r),h=duration(r);return n!==null&&h>=MINH?n/h:null};
+const rated=rs=>rs.filter(r=>rate(r)!==null);
+function srcAgg(n,v,c){if(!c)return 'none';if(n-v<0.005)return 'verified';if(v<0.005)return 'estimated';return 'mixed'}
+function metrics(rs){
+  const withNet=rs.filter(r=>net(r)!==null),ver=rs.filter(r=>isNum(r.payout));
+  const netSum=sum(withNet,net),verSum=sum(ver,r=>+r.payout);
+  const rr=rated(rs),rh=sum(rr,duration),rn=sum(rr,net);
+  const samples=rs.flatMap(r=>r.samples||[]).map(s=>+s.n).filter(Number.isFinite);
+  const peaks=rs.map(r=>r.peak).filter(isNum).map(Number);
+  const diam=rs.filter(r=>isNum(r.diamonds));
+  return {n:rs.length,nNet:withNet.length,pending:rs.length-withNet.length,net:netSum,ver:verSum,est:Math.max(0,netSum-verSum),
+    hours:sum(rs,duration),rate:rh>0?rn/rh:null,avgV:samples.length?mean(samples):null,peak:peaks.length?Math.max(...peaks):null,
+    gifts:sum(rs,r=>+r.gifts||0),coins:sum(rs,r=>+r.coins||0),diamonds:diam.length?sum(diam,r=>+r.diamonds):null,
+    chats:sum(rs,r=>+r.chats||0),likes:sum(rs,r=>+r.likes||0),follows:sum(rs,r=>+r.follows||0),shares:sum(rs,r=>+r.shares||0),
+    src:srcAgg(netSum,verSum,withNet.length)};
+}
+function expensesIn(from,to){
+  let total=0;const end=Math.min(to,Date.now());
+  for(const e of S.expenses){const amt=+e.amount;if(!(amt>0))continue;const start=Date.parse((e.date||'1970-01-01')+'T00:00');if(!Number.isFinite(start))continue;
+    if(e.cadence==='once'){if(start>=from&&start<=to)total+=amt;continue}
+    const perDay=e.cadence==='yearly'?amt/365:amt*12/365;const a=Math.max(from,start);if(end>a)total+=perDay*(end-a)/DAY}
+  return total;
+}
+const legacyNet=()=>LEGACY.diamonds*S.diamondRate;
+const legacyRate=()=>legacyNet()/(LEGACY.minutes/60);
+const requiredRate=()=>S.goal/S.weeklyHours;
+
+/* =====================================================================
+   DATE RANGES
+   ===================================================================== */
+const RANGES=[['today','Today'],['week','This week'],['month','This month'],['7d','7D'],['30d','30D'],['90d','90D'],['ytd','YTD'],['12m','12M'],['all','All'],['custom','Custom']];
+function rangeBounds(key=S.ui.range){
+  const now=Date.now();let from,to=now,label;
+  switch(key){
+    case 'today':from=sod(now);label='Today';break;
+    case 'week':from=sow(now);label='This week (Mon–Sun)';break;
+    case 'month':from=som(now);label='This month';break;
+    case '7d':from=now-7*DAY;label='Last 7 days';break;
+    case '30d':from=now-30*DAY;label='Last 30 days';break;
+    case '90d':from=now-90*DAY;label='Last 90 days';break;
+    case 'ytd':from=soy(now);label='Year to date';break;
+    case '12m':from=now-365*DAY;label='Last 12 months';break;
+    case 'custom':{const f=Date.parse(S.ui.from+'T00:00'),t=Date.parse(S.ui.to+'T00:00');from=Number.isFinite(f)?f:-Infinity;to=Number.isFinite(t)?t+DAY-1:now;label=(S.ui.from?fmtDate(f):'Beginning')+' – '+(S.ui.to?fmtDate(t):'today');break}
+    default:from=-Infinity;label='All time';
+  }
+  return {from,to,label,key};
+}
+function prevBounds(b){if(!Number.isFinite(b.from))return null;const len=b.to-b.from;return {from:b.from-len,to:b.from-1}}
+const inB=(r,b)=>r.start>=b.from&&r.start<=b.to;
+const prevLabel=b=>({today:'vs same time yesterday',week:'vs same point last week',month:'vs prior period of equal length'}[b.key]||'vs prior period of equal length');
+
+/* =====================================================================
+   UI PRIMITIVES
+   ===================================================================== */
+const BADGE={verified:['Verified','b-ver'],estimated:['Estimated','b-est'],mixed:['Verified + estimated','b-mix'],historical:['Historical','b-hist'],
+  reported:['Self-reported','b-rep'],entered:['Entered from LIVE Center','b-rep'],pending:['Pending payout data','b-pend'],calibrated:['Live estimate','b-cal'],
+  live:['LIVE','b-live'],none:['No net data','b-rep'],signal:['TikFinity signal','b-rep']};
+const badge=k=>`<span class="badge ${BADGE[k][1]}">${BADGE[k][0]}</span>`;
+function delta(cur,prev,{fmt='pct'}={}){
+  if(prev===null||prev===undefined||!isNum(cur))return '<span class="delta flat">no comparison</span>';
+  if(+prev===0)return +cur>0?'<span class="delta up">▲ new</span>':'<span class="delta flat">— 0</span>';
+  const d=(cur-prev)/Math.abs(prev);const cls=d>0.005?'up':d<-0.005?'down':'flat';
+  return `<span class="delta ${cls}" data-tip="Previous period: ${esc(fmt==='usd'?usd(prev):fmt==='h'?fmtDur(prev):num(prev))}">${d>0.005?'▲':d<-0.005?'▼':'■'} ${Math.abs(d*100).toFixed(0)}%</span>`;
+}
+function kpi(label,value,{b='',d='',sub=''}={}){return `<div class="kpi"><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div><div class="kpi-foot">${d}${b}</div>${sub?`<div class="kpi-sub">${sub}</div>`:''}</div>`}
+const btn=(act,label,cls='',extra='')=>`<button class="btn ${cls}" data-act="${act}" ${extra}>${label}</button>`;
+function niceMax(m){if(!(m>0))return 1;const p=10**Math.floor(Math.log10(m)),n=m/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p}
+function bars(data,{h=190,fmt=usdC,empty='No data yet'}={}){
+  if(!data.length)return `<div class="empty">${empty}</div>`;
+  const top=niceMax(Math.max(0,...data.map(d=>+d.value||0)));
+  const ticks=[1,.75,.5,.25,0].map(f=>top*f);
+  const n=data.length,mid=Math.floor((n-1)/2);
+  return `<div class="chart" style="height:${h}px"><div class="chart-grid">${ticks.map(t=>`<div><span>${fmt(t)}</span></div>`).join('')}</div>
+  <div class="chart-bars">${data.map(d=>{const v=+d.value||0;const ht=d.cls==='pend'?6:v>0?Math.max(1.2,v/top*100):0;return `<div class="bar-col" data-tip="${esc(d.tip||'')}"><div class="bar ${d.cls||''}" style="height:${ht}%"></div></div>`}).join('')}</div></div>
+  <div class="chart-x"><span>${esc(data[0].label)}</span>${n>2?`<span>${esc(data[mid].label)}</span>`:''}${n>1?`<span>${esc(data[n-1].label)}</span>`:''}</div>`;
+}
+function hbars(rows,{fmt=usd,cls=''}={}){const max=Math.max(0,...rows.map(r=>+r.v||0));return `<div class="bars-list">${rows.map(r=>`<div class="row" ${r.tip?`data-tip="${esc(r.tip)}"`:''}><span>${esc(r.k)}</span><div class="hbar"><i class="${r.cls||cls}" style="width:${max>0?Math.max(1,(+r.v||0)/max*100):0}%"></i></div><b>${fmt(r.v)}</b></div>`).join('')}</div>`}
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),4200)}
+function conf(n){return n<3?['Insufficient','c0']:n<6?['Low confidence','c1']:n<12?['Moderate confidence','c2']:['Stronger evidence','c3']}
+const confTag=n=>{const [l,c]=conf(n);return `<span class="conf ${c}">${l} · n=${n}</span>`};
+function rangeBar(note=''){
+  return `<div class="range-bar"><div class="chips">${RANGES.map(([k,l])=>`<button data-act="range" data-range="${k}" class="${S.ui.range===k?'on':''}">${l}</button>`).join('')}</div>
+  ${S.ui.range==='custom'?`<div class="custom"><input type="date" id="range-from" value="${esc(S.ui.from)}" aria-label="From"><span class="fine">to</span><input type="date" id="range-to" value="${esc(S.ui.to)}" aria-label="To"></div>`:''}
+  <span class="note">${note}</span></div>`;
+}
+
+/* =====================================================================
+   LIVE ENGINE — TikFinity WebSocket
+   ===================================================================== */
+let ws=null,conn='offline',wanted=false,retryT=null,openT=null,attempts=0,received=0,lastEventAt=null,connMsg='Not connected.',backoff=2000;
+let suppressAutoUntil=0;const evCounts={};let feed=[];const seenSet=new Set(S.active?.seen||[]);
+const drafts={moment:''};
+function logErr(msg){const last=S.errors.at(-1);if(last&&last.msg===msg){last.count=(last.count||1)+1;last.time=Date.now()}else S.errors.push({time:Date.now(),msg,count:1});S.errors=S.errors.slice(-100);saveSoon()}
+function addFeed(kind,text){const e={time:Date.now(),kind,description:text};feed.unshift(e);feed=feed.slice(0,150);if(S.active&&kind!=='SYS'){S.active.events.push(e);if(S.active.events.length>1500)S.active.events.shift()}}
+function connState(){
+  if(S.demo)return ['Demo mode','bad'];
+  if(conn==='connecting')return ['Connecting…','wait'];
+  if(conn==='retrying')return ['Reconnecting…','wait'];
+  if(conn!=='connected')return ['TikFinity offline','bad'];
+  if(!lastEventAt)return ['Connected · no events yet','ok'];
+  return Date.now()-lastEventAt<120000?['Receiving events','ok']:['Connected · quiet '+ago(lastEventAt).replace(' ago',''),'wait'];
+}
+function connect(){
+  if(S.demo){toast('Clear demo data in Settings before connecting.');return}
+  if(ws&&ws.readyState<2)return;
+  wanted=true;attempts++;conn='connecting';connMsg='Connecting to TikFinity at '+S.settings.wsUrl+' …';softRender();
+  let sock;try{sock=new WebSocket(S.settings.wsUrl)}catch(e){conn='offline';wanted=false;connMsg='Invalid WebSocket address.';logErr('Invalid WebSocket URL: '+e.message);softRender();return}
+  ws=sock;
+  openT=setTimeout(()=>{if(sock.readyState===0)sock.close()},8000);
+  sock.onopen=()=>{clearTimeout(openT);conn='connected';backoff=2000;connMsg='Connected. Waiting for LIVE events — connection alone does not mean you are LIVE.';addFeed('SYS','Connected to TikFinity');softRender()};
+  sock.onmessage=e=>{received++;lastEventAt=Date.now();receive(e.data)};
+  sock.onerror=()=>{logErr('WebSocket error at '+S.settings.wsUrl+' — is TikFinity desktop open with the Event API enabled?')};
+  sock.onclose=()=>{clearTimeout(openT);if(ws!==sock)return;ws=null;const was=conn;
+    if(was==='connected')addFeed('SYS','Connection to TikFinity lost');
+    if(wanted){conn='retrying';connMsg='Connection closed or refused. Retrying in '+Math.round(backoff/1000)+'s. Check that TikFinity desktop is running.';clearTimeout(retryT);retryT=setTimeout(connect,backoff);backoff=Math.min(30000,backoff*2)}
+    else{conn='offline';connMsg='Disconnected.'}
+    softRender()};
+}
+function disconnect(){wanted=false;clearTimeout(retryT);clearTimeout(openT);const s=ws;ws=null;try{s?.close()}catch{}conn='offline';connMsg='Disconnected.';render()}
+function uniqueId(){let id=Date.now();while(S.history.some(r=>r.id===id)||S.active?.id===id)id++;return id}
+function fresh(source){const p=S.plan;return normSession({id:uniqueId(),start:Date.now(),end:null,peak:0,viewers:0,likes:0,shares:0,follows:0,chats:0,coins:0,gifts:0,subs:0,joins:0,
+  gifters:[],giftTotals:{},events:[],payout:null,diamonds:null,format:p.format,setup:p.setup,title:p.title,test:p.test,notes:p.notes,genre:p.genre,
+  buckets:{},minutes:{},samples:[],marks:[],seen:[],source,lastEventAt:null,device:DEVICE})}
+function startSession(source='manual'){
+  if(S.demo){toast('Demo mode is on. Clear demo data in Settings first.');return}
+  if(S.active)return;
+  S.active=fresh(source);seenSet.clear();addFeed('SYS',source==='auto'?'Session auto-started from LIVE events':'Session started manually');save();render();
+}
+function finishSession(how='manual'){
+  const r=S.active;if(!r)return;
+  r.end=how==='idle'&&r.lastEventAt?r.lastEventAt:Date.now();
+  if(r.end<=r.start)r.end=Math.max(Date.now(),r.start+1000);
+  r.seen=[];r.events=r.events.slice(-600);touch(r);
+  S.history.push(r);S.active=null;seenSet.clear();
+  if(how==='manual')suppressAutoUntil=Date.now()+10*MIN;
+  addFeed('SYS',how==='idle'?`Session auto-ended after ${S.settings.idleEndMin} min without events`:how==='streamend'?'Session ended — TikFinity reported stream end':'Session ended');
+  applyRetention();save();render();cloudPush(true);
+  toast('Session saved. Add its reward diamonds or payout in Sessions when TikTok reports them.');
+}
+const LIVE_KINDS=['gift','chat','like','share','follow','roomuser','member','subscribe','emote','questionnew','envelope'];
+function receive(raw){
+  let m;try{m=JSON.parse(raw)}catch{logErr('Unreadable message from TikFinity (not JSON).');return}
+  const k=String(m.event||m.type||'').toLowerCase(),d=m.data||{};
+  evCounts[k||'unknown']=(evCounts[k||'unknown']||0)+1;
+  if(S.demo)return;
+  if(k==='streamend'||k==='liveend'){if(S.active)finishSession('streamend');return}
+  if(!LIVE_KINDS.includes(k)){scheduleRender();return}   // 'social' is ignored: TikFinity also sends follow/share separately → counting both would double-count
+  if(!S.active){if(!S.settings.autoStart||Date.now()<suppressAutoUntil){scheduleRender();return}startSession('auto')}
+  const r=S.active,now=Date.now();r.lastEventAt=now;
+  const mi=Math.floor((now-r.start)/MIN),bi=Math.floor((now-r.start)/900000);
+  const slot=r.minutes[mi]??={c:0,g:0,ch:0,l:0},b=r.buckets[bi]??={coins:0,gifts:0,chats:0,likes:0};
+  const user=String(d.uniqueId||d.user?.uniqueId||d.nickname||'viewer').slice(0,64);
+  switch(k){
+    case 'gift':{
+      if(Number(d.giftType)===1&&!d.repeatEnd)break;                 // streak in progress — counted once when the streak ends
+      const id=d.msgId??d.messageId;
+      if(id!=null){const sid=String(id);if(seenSet.has(sid))break;seenSet.add(sid);r.seen.push(sid);if(r.seen.length>4000)seenSet.delete(r.seen.shift())}
+      const count=Math.max(1,Math.floor(Number(d.repeatCount)||1)),val=Number(d.diamondCount??d.gift?.diamondCount??0);
+      const units=Number.isFinite(val)&&val>0?count*val:0;
+      r.coins+=units;r.gifts+=count;slot.c+=units;slot.g+=count;b.coins+=units;b.gifts=(b.gifts||0)+count;
+      r.giftTotals[user]=(r.giftTotals[user]||0)+units;if(!r.gifters.includes(user))r.gifters.push(user);
+      addFeed(units>=1000?'BIG':'GIFT',`${user} · ${d.giftName||d.gift?.name||'Gift'} ×${count} · ${num(units)} coins`);
+      break}
+    case 'chat':r.chats++;slot.ch++;b.chats=(b.chats||0)+1;break;
+    case 'like':{const n=Math.max(1,Number(d.likeCount)||1);r.likes+=n;slot.l+=n;b.likes=(b.likes||0)+n;break}
+    case 'share':r.shares++;addFeed('SHARE',user+' shared the LIVE');break;
+    case 'follow':r.follows++;addFeed('FOLLOW',user+' followed');break;
+    case 'subscribe':r.subs++;addFeed('SUB',user+' subscribed');break;
+    case 'member':r.joins++;break;
+    case 'roomuser':{const n=Number(d.viewerCount??d.count);if(Number.isFinite(n)&&n>=0){r.viewers=n;r.peak=Math.max(r.peak||0,n);if(!r.samples.length||now-r.samples.at(-1).time>=15000)r.samples.push({time:now,n})}break}
+  }
+  saveSoon();scheduleRender();
+}
+// Auto-end auto-started sessions after N minutes without any LIVE event (also covers closing the page mid-stream)
+setInterval(()=>{const r=S.active;if(!r||r.source!=='auto'||!(S.settings.idleEndMin>0))return;const last=r.lastEventAt||r.start;if(Date.now()-last>S.settings.idleEndMin*MIN)finishSession('idle')},30000);
+window.addEventListener('beforeunload',()=>save());
+
+function applyRetention(){
+  const days=+S.settings.retentionDays;if(!(days>0))return;const cut=Date.now()-days*DAY;
+  for(const r of S.history){if(r.end>=cut||r.anonymized)continue;anonymizeSession(r);r.events=[];r.anonymized=true}
+}
+function anonymizeSession(r){
+  touch(r);const m=u=>/^Supporter-[0-9a-f]{6}$/.test(u)?u:'Supporter-'+hash(u);
+  r.gifters=[...new Set(r.gifters.map(m))];const t={};for(const [u,v] of Object.entries(r.giftTotals))t[m(u)]=(t[m(u)]||0)+v;r.giftTotals=t;
+  r.events=r.events.map(e=>({...e,description:String(e.kind)==='MARK'?e.description:String(e.kind)}));
+}
+
+/* =====================================================================
+   CLOUD SYNC (Supabase)
+   Each session is one row; goals/expenses/experiments/plan are one shared row.
+   The computer recording a LIVE owns it and pushes it every 30 s; everyone
+   else sees it live through Supabase Realtime. Newest edit (_ts) wins.
+   ===================================================================== */
+let sb=null,cloudUser=null,cloudStatus='off',cloudMsg='',cloudLast=null,cloudRT='',syncing=false,pushedRev=-1,lastLivePush=0,cloudChan=null,authSub=null,cloudSince=null,sharedPushed='',remoteT=null;
+const lastPushed=new Map(),remoteLive=new Map();
+function cloudCfg(){const c=window.JARVIS_CLOUD||{};const url=String(c.url||'').trim(),key=String(c.key||'').trim();return url&&key?{url,key,fixed:true}:{url:String(S.settings.cloudUrl||'').trim(),key:String(S.settings.cloudKey||'').trim(),fixed:false}}
+function sharedPayload(){return {goal:S.goal,monthlyGoal:S.monthlyGoal,weeklyHours:S.weeklyHours,diamondRate:S.diamondRate,liveRate:S.liveRate,expenses:S.expenses,withdrawals:S.withdrawals,experiments:S.experiments,plan:S.plan}}
+function payload(r){const o={...r};delete o.seen;delete o._ts;o.events=(r.events||[]).slice(r.end==null?-200:-600);return o}
+const sig=r=>JSON.stringify(payload(r));
+function cloudFail(e){let m=e?.message||String(e);if(/row-level security|permission denied/i.test(m))m+=' — check that this email is in the team list (supabase-setup.sql).';cloudStatus='error';cloudMsg=m;logErr('Cloud sync: '+m);softRender()}
+function remoteRender(){clearTimeout(remoteT);remoteT=setTimeout(softRender,800)}
+function cloudStop(){try{if(cloudChan&&sb)sb.removeChannel(cloudChan)}catch{}cloudChan=null;cloudRT='';remoteLive.clear()}
+function cloudInit(){
+  cloudStop();try{authSub?.unsubscribe()}catch{}authSub=null;sb=null;cloudUser=null;cloudSince=null;sharedPushed='';lastPushed.clear();
+  const {url,key}=cloudCfg();
+  if(!url||!key){cloudStatus='off';cloudMsg='';return}
+  if(!window.supabase?.createClient){cloudStatus='error';cloudMsg='The Supabase library could not load (offline or blocked). The dashboard keeps working on this computer.';return}
+  try{sb=window.supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'jarvis-cloud-auth'}})}catch(e){sb=null;cloudStatus='error';cloudMsg='Invalid Supabase URL or key: '+e.message;return}
+  cloudStatus='signedout';
+  const {data}=sb.auth.onAuthStateChange((ev,session)=>{
+    const u=session?.user||null,was=cloudUser?.id;cloudUser=u;
+    if(u&&u.id!==was)setTimeout(cloudStart,0);          // never await Supabase calls inside this callback
+    else if(!u){if(was)cloudStop();cloudStatus='signedout';softRender()}
+  });
+  authSub=data?.subscription;
+}
+async function cloudStart(){
+  if(!sb||!cloudUser)return;
+  cloudStatus='syncing';cloudMsg='';softRender();
+  try{await cloudPull(false);subscribe();cloudStatus='ok'}catch(e){cloudFail(e);return}
+  await cloudPush(true);softRender();
+}
+async function cloudPull(incremental){
+  const rows=[];
+  for(let from=0;;from+=1000){
+    let q=sb.from('sessions').select('id,data,deleted,updated_at');
+    if(incremental&&cloudSince)q=q.gt('updated_at',cloudSince);
+    const {data,error}=await q.order('updated_at',{ascending:true}).range(from,from+999);
+    if(error)throw error;rows.push(...data);if(data.length<1000)break;
+  }
+  for(const r of rows){if(!cloudSince||r.updated_at>cloudSince)cloudSince=r.updated_at;if(!S.demo)applyRemoteSession(r)}
+  const {data:st,error}=await sb.from('app_state').select('data').eq('key','shared').maybeSingle();
+  if(error)throw error;if(st&&!S.demo)applyRemoteShared(st.data);
+  cloudLast=Date.now();save();
+}
+function applyRemoteSession(row){
+  const id=+row.id;if(!Number.isFinite(id))return;
+  if(S.active&&S.active.id===id)return;                                  // this computer is recording it
+  if(row.deleted){S.history=S.history.filter(r=>r.id!==id);remoteLive.delete(id);lastPushed.delete(id);return}
+  const d=row.data;if(!d||!isNum(d.start))return;
+  const r=normSession(JSON.parse(JSON.stringify(d)));
+  if(r.end===null){remoteLive.set(id,r);lastPushed.set(id,sig(r));return}  // LIVE on another computer
+  remoteLive.delete(id);
+  const loc=S.history.find(x=>x.id===id);
+  if(loc){
+    if((+loc._ts||0)>(+r._ts||0))return;                                 // our copy is newer — it will be pushed
+    if(sig(loc)!==sig(r)){for(const k of Object.keys(loc))if(!(k in r))delete loc[k];Object.assign(loc,r)}
+    else loc._ts=r._ts;
+    lastPushed.set(id,sig(loc));return;
+  }
+  S.history.push(r);lastPushed.set(id,sig(r));
+}
+function applyRemoteShared(d){
+  if(!d||(+d._ts||0)<=(+S.sharedTs||0))return;
+  if(+d.goal>0)S.goal=+d.goal;if(+d.monthlyGoal>0)S.monthlyGoal=+d.monthlyGoal;if(+d.weeklyHours>0)S.weeklyHours=+d.weeklyHours;
+  if(+d.diamondRate>0)S.diamondRate=+d.diamondRate;S.liveRate=isNum(d.liveRate)&&+d.liveRate>0?+d.liveRate:null;
+  for(const k of ['expenses','withdrawals','experiments'])if(Array.isArray(d[k]))S[k]=d[k];
+  if(d.plan&&typeof d.plan==='object')S.plan={...DEFAULT_PLAN,...d.plan};
+  S.sharedTs=+d._ts;lastSharedSig=sharedPushed=JSON.stringify(sharedPayload());
+}
+async function cloudPush(force){
+  if(!sb||!cloudUser||syncing||S.demo||cloudStatus==='syncing'&&!force)return;
+  const liveDue=!!S.active&&Date.now()-lastLivePush>=30000;
+  if(!force&&rev===pushedRev&&!liveDue&&!S.pendingDeletes.length)return;
+  syncing=true;const startRev=rev,now=()=>new Date().toISOString();
+  try{
+    if(S.pendingDeletes.length){
+      const ids=[...new Set(S.pendingDeletes)];
+      const {error}=await sb.from('sessions').update({deleted:true,is_live:false}).in('id',ids);if(error)throw error;
+      S.pendingDeletes=S.pendingDeletes.filter(x=>!ids.includes(x));ids.forEach(i=>lastPushed.delete(i));
+    }
+    const list=S.history.filter(r=>r.source!=='demo');const withLive=S.active&&(force||liveDue);if(withLive)list.push(S.active);
+    const rows=[],sigs=new Map();
+    for(const r of list){const s=sig(r);if(lastPushed.get(r.id)===s)continue;if(!r._ts||r===S.active)r._ts=Date.now();const p=payload(r);p._ts=r._ts;
+      rows.push({id:r.id,data:p,is_live:r.end==null,deleted:false,device:r.device||null});sigs.set(r.id,s)}
+    for(let i=0;i<rows.length;i+=25){const {error}=await sb.from('sessions').upsert(rows.slice(i,i+25),{onConflict:'id'});if(error)throw error}
+    rows.forEach(x=>lastPushed.set(x.id,sigs.get(x.id)));
+    if(withLive)lastLivePush=Date.now();
+    const sh=JSON.stringify(sharedPayload());
+    if(sh!==sharedPushed){if(!S.sharedTs)S.sharedTs=Date.now();const {error}=await sb.from('app_state').upsert({key:'shared',data:{...sharedPayload(),_ts:S.sharedTs}},{onConflict:'key'});if(error)throw error;sharedPushed=sh}
+    pushedRev=startRev;cloudLast=Date.now();
+    if(cloudStatus!=='ok'){cloudStatus='ok';cloudMsg='';softRender()}
+  }catch(e){cloudFail(e)}finally{syncing=false}
+}
+function subscribe(){
+  try{if(cloudChan)sb.removeChannel(cloudChan)}catch{}
+  cloudChan=sb.channel('jarvis-sync')
+    .on('postgres_changes',{event:'*',schema:'public',table:'sessions'},p=>{const n=p.new;if(S.demo||!n||n.id==null)return;if(n.updated_at&&(!cloudSince||n.updated_at>cloudSince))cloudSince=n.updated_at;applyRemoteSession(n);cloudLast=Date.now();saveSoon();remoteRender()})
+    .on('postgres_changes',{event:'*',schema:'public',table:'app_state'},p=>{if(S.demo||p.new?.key!=='shared')return;applyRemoteShared(p.new.data);saveSoon();remoteRender()})
+    .subscribe(st=>{cloudRT=st;if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')logErr('Cloud realtime: '+st+' — falling back to checking every minute.');softRender()});
+}
+async function cloudSignIn(){
+  const email=$('#cl-email')?.value.trim(),pw=$('#cl-pass')?.value||'';
+  if(!sb)return toast('Cloud is not configured yet.');if(!email||!pw)return toast('Enter your email and password.');
+  cloudMsg='Signing in…';softRender();
+  const {error}=await sb.auth.signInWithPassword({email,password:pw});
+  if(error){cloudStatus='signedout';cloudMsg=error.message;render()}
+}
+async function cloudSignOut(){try{await sb?.auth.signOut()}catch{}cloudStop();cloudUser=null;cloudStatus=sb?'signedout':'off';cloudMsg='';render()}
+function remoteLiveNow(){let best=null;for(const r of remoteLive.values()){const last=+r._ts||r.lastEventAt||r.start;if(Date.now()-last>6*HOUR)continue;if(!best||r.start>best.start)best=r}return best}
+function cloudPill(){
+  if(cloudStatus==='off')return '';
+  const map={ok:['Cloud synced','ok'],syncing:['Cloud syncing…','wait'],signedout:['Cloud: sign in','bad'],error:['Cloud error','bad']};
+  const [l,c]=map[cloudStatus]||map.error;
+  return `<button class="pill ${c}" data-nav="settings" style="cursor:pointer" data-tip="${esc(cloudMsg||(cloudLast?'Last sync '+ago(cloudLast):''))}"><i></i>${l}</button>`;
+}
+setInterval(()=>cloudPush(false),10000);
+setInterval(()=>{if(cloudUser&&cloudStatus!=='syncing'&&cloudRT!=='SUBSCRIBED')cloudPull(true).then(remoteRender).catch(cloudFail)},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudUser&&cloudStatus==='ok')cloudPull(true).then(remoteRender).catch(cloudFail)});
+
+/* =====================================================================
+   RENDERING
+   ===================================================================== */
+const ICONS={
+  command:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  live:'<circle cx="12" cy="12" r="2.6"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/>',
+  sessions:'<path d="M4 6h16M4 12h16M4 18h10"/>',
+  optimize:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  community:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
+  experiments:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 14h9"/>',
+  finance:'<path d="M12 2v20M17 6.5c0-1.9-2.2-3-5-3s-5 1.2-5 3.3c0 4.7 10 2.4 10 7.2 0 2.1-2.2 3.5-5 3.5s-5-1.2-5-3"/>',
+  history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
+const PAGES=[['command','Command','Your business at a glance'],['live','Live','Real-time session intelligence'],['sessions','Sessions','Every LIVE, recorded'],['optimize','Optimize','What the data says about when and how to stream'],
+  ['community','Community','Your supporters, respectfully measured'],['experiments','Experiments','Test one change at a time'],['finance','Finance','Net earnings, costs and forecasts'],['history','History & Import','Baseline, audience and data imports'],['settings','Settings','Connection, calibration, privacy and backups']];
+function navHTML(){return PAGES.map(([k,l])=>`<button data-nav="${k}" class="${page===k?'on':''}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${l}${k==='live'&&(S.active||remoteLiveNow())?'<span class="dot" title="LIVE now"></span>':''}</button>`).join('')}
+function topbarHTML(){
+  const [label,cls]=connState(),p=PAGES.find(x=>x[0]===page)||PAGES[0];
+  const rec=S.settings.autoConnect||conn!=='offline',rl=!S.active&&remoteLiveNow();
+  const sess=S.active?`<span class="pill live"><i></i>LIVE · <span data-elapsed="${S.active.start}">${fmtClock(Date.now()-S.active.start)}</span></span>${btn('finish','End session','danger sm')}`
+    :rl?`<button class="pill live" data-nav="live" style="cursor:pointer"><i></i>LIVE on streaming PC · <span data-elapsed="${rl.start}">${fmtClock(Date.now()-rl.start)}</span></button>`
+    :`<span class="pill"><i></i>No session recording</span>${S.demo||!rec?'':btn('start','Start session','sm')}`;
+  return `<div><h1>${p[1]}</h1><div class="sub">${p[2]}</div></div><div class="right">${cloudPill()}${rec?`<span class="pill ${cls}" data-tip="${esc(connMsg)}"><i></i>${esc(label)}</span>${conn==='offline'&&!S.demo?btn('connect','Connect','sm'):''}`:''}${sess}</div>`;
+}
+const PAGE_FN={command:pageCommand,live:pageLive,sessions:pageSessions,optimize:pageOptimize,community:pageCommunity,experiments:pageExperiments,finance:pageFinance,history:pageHistory,settings:pageSettings};
+function render(){
+  const k=document.activeElement?.dataset?.k;
+  $('#nav').innerHTML=navHTML();$('#topbar').innerHTML=topbarHTML();
+  let html='';
+  if(S.demo)html+='<div class="banner">Demo mode — every session shown is fictional. Clear demo data in Settings before connecting TikFinity.</div>';
+  if(!storageOK)html+='<div class="banner warn">Browser storage is unavailable or full. Go to Settings → Export backup now so nothing is lost.</div>';
+  try{html+=(PAGE_FN[page]||pageCommand)()}catch(e){console.error(e);logErr('Render error on '+page+': '+e.message);html+=`<div class="banner warn">Something went wrong drawing this page: ${esc(e.message)}. Your data is unaffected.</div>`}
+  $('#page').innerHTML=html;
+  if(k){const el=document.querySelector(`[data-k="${CSS.escape(k)}"]`);el?.focus()}
+}
+const typing=()=>{const a=document.activeElement;return a&&a.matches('input,textarea,select')&&!a.matches('[type=checkbox],[type=file]')};
+function softRender(){if(typing()||$('#modal').open){$('#nav').innerHTML=navHTML();$('#topbar').innerHTML=topbarHTML();return}render()}
+let paintT=null;function scheduleRender(){if(paintT)return;paintT=setTimeout(()=>{paintT=null;if(page==='live'||page==='command')softRender();else{$('#nav').innerHTML=navHTML();$('#topbar').innerHTML=topbarHTML()}},1000)}
+
+/* ----------------------------- COMMAND ----------------------------- */
+function nextActions(){
+  const out=[];const pend=S.history.filter(r=>net(r)===null&&r.source!=='import');
+  const rl=!S.active&&remoteLiveNow();
+  if(S.active)out.push(['b','●',`You are LIVE (${fmtDur(duration(S.active))}). Watch momentum on the Live page.`,'Open Live','nav-live']);
+  else if(rl)out.push(['b','●',`LIVE right now on the streaming computer (${fmtDur(duration(rl))}). Follow it on the Live page.`,'Open Live','nav-live']);
+  if(!S.demo&&S.settings.autoConnect&&conn!=='connected')out.push(['a','!','TikFinity is not connected. Open TikFinity desktop, then connect before you go LIVE so the session is captured.','Connect','connect']);
+  if(pend.length)out.push(['a','◆',`${pend.length} session${pend.length>1?'s are':' is'} missing reward diamonds or payout, so ${pend.length>1?'they are':'it is'} excluded from net totals. Copy the diamonds from TikTok LIVE Center.`,'Enter diamonds','nav-sessions']);
+  const wk=metrics(S.history.filter(r=>r.start>=sow(Date.now()))),gap=S.goal-wk.net,rt=metrics(rated(S.history)).rate;
+  if(gap>0){const hrs=rt?gap/rt:gap/legacyRate();out.push(['g','$',`${usd(gap)} to this week's ${usd(S.goal)} goal — roughly ${hrs.toFixed(1)} more streaming hours at your ${rt?'recorded':'historical baseline'} rate of ${usd(rt||legacyRate())}/h.`,null,null])}
+  else out.push(['ok','✓',`Weekly goal reached: ${usd(wk.net)} of ${usd(S.goal)}. Extra hours now cost sleep — consider stopping here.`,null,null]);
+  const recs=recommendations(rated(S.history));
+  if(recs.length)out.push(['b','↗',recs[0].text,'See all insights','nav-optimize']);
+  else{const n=rated(S.history).length;out.push(['b','↗',`Recommendations unlock once each compared group has at least 3 sessions with net data (you have ${n} rated session${n===1?'':'s'}).`,null,null])}
+  const cal=calibrationSuggestion();if(S.liveRate==null&&cal)out.push(['b','≈',`You can calibrate live earnings estimates: ${cal.n} session${cal.n>1?'s':''} pair gift coins with real payouts (≈ $${cal.rate.toFixed(5)} per coin).`,'Calibrate','nav-settings']);
+  return out.slice(0,5);
+}
+function goalBlock(label,cur,goal,from,len){
+  const p=goal>0?cur/goal:0,el=Math.min(1,Math.max(0,(Date.now()-from)/len)),pace=goal*el;
+  return `<div class="goal"><div class="goal-top"><span>${label}</span><b>${usd0(cur)} <small>/ ${usd0(goal)}</small></b></div>
+  <div class="meter"><i style="width:${Math.min(100,p*100)}%"></i><em style="left:${el*100}%" data-tip="Pace marker\n${usd(pace)} expected by now (${pct(el)} of period elapsed)"></em></div>
+  <div class="goal-foot">${pct(p)} complete · ${cur>=pace?'<span class="up">on or ahead of pace</span>':`<span class="down">${usd0(pace-cur)} behind pace</span>`}</div></div>`;
+}
+function pageCommand(){
+  const b=rangeBounds(),pb=prevBounds(b),now=Date.now();
+  const rs=S.history.filter(r=>inB(r,b)),m=metrics(rs),pm=pb?metrics(S.history.filter(r=>inB(r,pb))):null;
+  const ex=expensesIn(b.from,b.to),pl=prevLabel(b);
+  const md=new Date(now),monthLen=new Date(md.getFullYear(),md.getMonth()+1,0).getDate()*DAY;
+  const wk=metrics(S.history.filter(r=>r.start>=sow(now))),mo=metrics(S.history.filter(r=>r.start>=som(now)));
+  const lr=legacyRate(),rq=requiredRate(),cmax=Math.max(lr,rq,m.rate||0);
+  let h=rangeBar(`${m.n} session${m.n===1?'':'s'} · ${pb?pl:'no comparison for all-time'}`);
+  h+=`<section class="card hero">
+   <div><div class="eyebrow">Net creator earnings · ${esc(b.label)}</div><div class="hero-num">${usd(m.net)}</div>
+     <div class="kpi-foot">${delta(m.net,pm?.net,{fmt:'usd'})}${badge(m.src)}${m.pending?`<span class="badge b-pend">${m.pending} pending</span>`:''}</div>
+     <div class="hero-split"><span>Verified <b>${usd(m.ver)}</b></span><span>Estimated <b>${usd(m.est)}</b></span><span>Expenses <b>−${usd(ex)}</b></span><span>Operating profit <b class="${m.net-ex>=0?'up':'down'}">${usd(m.net-ex)}</b></span></div>
+     ${m.pending?`<p class="fine" style="margin:10px 0 0">${m.pending} session${m.pending>1?'s':''} in this range ${m.pending>1?'have':'has'} no diamonds or payout yet and ${m.pending>1?'are':'is'} not counted.</p>`:''}</div>
+   <div><div class="eyebrow">Efficiency · net per streaming hour</div><div class="hero-mid">${m.rate!=null?usd(m.rate)+'<small style="font-size:16px;color:var(--text3)">/h</small>':'—'}</div>
+     <div class="kpi-foot">${delta(m.rate,pm?.rate,{fmt:'usd'})}<span class="fine">${fmtDur(m.hours)} streamed</span></div>
+     <div class="compare">
+       <div class="row"><span>This range</span><div class="hbar"><i style="width:${m.rate?m.rate/cmax*100:0}%"></i></div><b>${m.rate!=null?usd0(m.rate):'—'}</b></div>
+       <div class="row" data-tip="TikTok LIVE Center, Oct 5 – Dec 3 2026\n${num(LEGACY.diamonds)} reward diamonds × $${S.diamondRate} ÷ 10h 59m"><span>60-day baseline</span><div class="hbar"><i class="grey" style="width:${lr/cmax*100}%"></i></div><b>${usd0(lr)}</b></div>
+       <div class="row" data-tip="${usd(S.goal)} weekly goal ÷ ${S.weeklyHours} planned hours"><span>Needed for goal</span><div class="hbar"><i class="gold" style="width:${rq/cmax*100}%"></i></div><b>${usd0(rq)}</b></div>
+     </div></div>
+   <div><div class="eyebrow">Goals</div>${goalBlock('This week',wk.net,S.goal,sow(now),7*DAY)}${goalBlock('This month',mo.net,S.monthlyGoal,som(now),monthLen)}
+     <p class="fine" style="margin:12px 0 0">Goals count verified payouts and diamond-based estimates only. Change targets in Finance.</p></div>
+  </section>`;
+  // calendar strip
+  const cal=[['Today',sod(now)],['This week',sow(now)],['This month',som(now)],['This year',soy(now)]].map(([l,f])=>{const x=metrics(S.history.filter(r=>r.start>=f));return kpi(l,usd(x.net),{b:badge(x.src),sub:`${x.n} session${x.n===1?'':'s'}${x.pending?` · ${x.pending} pending`:''}`})});
+  const life=sum(S.history.filter(r=>isNum(r.payout)),r=>+r.payout);
+  cal.push(kpi('Lifetime verified',usd(life),{b:badge('verified'),sub:`Plus ≈${usd0(REPORTED.lifetime)} self-reported over 2 years (not verified, not added)`}));
+  h+=`<div class="grid g-5 mt">${cal.join('')}</div>`;
+  // range KPIs
+  h+=`<div class="section-title"><h2>Performance</h2><span>${esc(b.label)} · ${pb?pl:''}</span></div><div class="grid g-4">
+   ${kpi('Hours streamed',fmtDur(m.hours),{d:delta(m.hours,pm?.hours,{fmt:'h'}),sub:`${m.n} sessions`})}
+   ${kpi('Avg concurrent viewers',m.avgV!=null?num(m.avgV):'—',{d:delta(m.avgV,pm?.avgV),b:badge('signal')})}
+   ${kpi('Peak concurrent viewers',m.peak!=null?num(m.peak):'—',{d:delta(m.peak,pm?.peak),b:badge('signal')})}
+   ${kpi('Gifts received',num(m.gifts),{d:delta(m.gifts,pm?.gifts),b:badge('signal'),sub:`${numC(m.coins)} gift coins — activity signal, not money`})}
+   ${kpi('Official reward diamonds',m.diamonds!=null?num(m.diamonds):'—',{d:delta(m.diamonds,pm?.diamonds),b:badge('entered'),sub:m.diamonds!=null?`≈ ${usd(m.diamonds*S.diamondRate)} at $${S.diamondRate}/diamond`:'Enter per session in Sessions'})}
+   ${kpi('Interactions',num(m.chats+m.shares+m.follows),{d:delta(m.chats+m.shares+m.follows,pm?pm.chats+pm.shares+pm.follows:null),sub:`${num(m.chats)} chats · ${num(m.follows)} follows · ${num(m.shares)} shares`})}
+   ${kpi('Likes',numC(m.likes),{d:delta(m.likes,pm?.likes)})}
+   ${kpi('Sessions with net data',`${m.nNet} / ${m.n}`,{b:m.pending?badge('pending'):'',sub:m.pending?'Add diamonds to complete':'All sessions have net data'})}
+  </div>`;
+  // chart + actions
+  const series=[...rs].sort((a,b)=>a.start-b.start).slice(-40).map(r=>{const n=net(r);return {value:n??0,cls:n===null?'pend':'',label:fmtDay(r.start),tip:`${fmtDT(r.start)}\n${n===null?'Net pending — no diamonds/payout yet':usd(n)+' net · '+BADGE[srcOf(r)][0]}\n${fmtDur(duration(r))}${rate(r)!=null?' · '+usd(rate(r))+'/h':''}`}});
+  const best=rated(rs).sort((a,b)=>rate(b)-rate(a)).slice(0,5);
+  h+=`<div class="grid g-21 mt2">
+   <section class="card"><div class="card-head"><h3>Net earnings per session</h3><div class="legend"><span><i></i>Net (verified or estimated)</span><span><i class="pend"></i>Pending</span></div></div>${bars(series,{empty:'No sessions in this range yet. Sessions recorded from TikFinity or imported will appear here.'})}</section>
+   <section class="card"><div class="card-head"><h3>What to do next</h3></div>${nextActions().map(([c,ic,t,l,a])=>`<div class="action"><div class="ic ${c}">${ic}</div><div style="flex:1"><p>${esc(t)}</p>${l?`<div class="btn-row" style="margin-top:8px">${a.startsWith('nav-')?`<button class="btn sm" data-nav="${a.slice(4)}">${l} →</button>`:btn(a,l,'sm')}</div>`:''}</div></div>`).join('')}</section>
+  </div>`;
+  h+=`<div class="grid g-2 mt">
+   <section class="card"><div class="card-head"><h3>Best sessions by net / hour</h3><span class="hint">${esc(b.label)}</span></div>${best.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Format</th><th class="num">Duration</th><th class="num">Net</th><th class="num">Net/h</th></tr></thead><tbody>${best.map(r=>`<tr data-act="open-session" data-id="${r.id}" style="cursor:pointer"><td>${fmtDT(r.start)}</td><td>${esc(r.format||'—')}</td><td class="num">${fmtDur(duration(r))}</td><td class="num">${usd(net(r))}</td><td class="num"><b>${usd(rate(r))}</b></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No sessions with net data in this range.</div>'}</section>
+   ${S.active||remoteLiveNow()?liveMini():`<section class="card"><div class="card-head"><h3>Next stream plan</h3><button class="btn sm" data-nav="live">Edit →</button></div>
+     <div class="kv"><span>Format</span><b>${esc(S.plan.format||'—')}</b></div><div class="kv"><span>Lighting / setup</span><b>${esc(S.plan.setup||'—')}</b></div><div class="kv"><span>Genre</span><b>${esc(S.plan.genre||'—')}</b></div><div class="kv"><span>Experiment tag</span><b>${esc(S.plan.test||'—')}</b></div><div class="kv"><span>Target rate</span><b>${usd(rq)}/h</b></div>
+     <p class="fine">New sessions inherit this plan, so results can be compared later.</p></section>`}
+  </div>`;
+  return h;
+}
+function liveMini(){const r=S.active||remoteLiveNow(),ln=liveNet(r),d=duration(r);return `<section class="card"><div class="card-head"><h3>Live now${S.active?'':' · streaming PC'}</h3>${badge('live')}</div>
+  <div class="elapsed" data-elapsed="${r.start}">${fmtClock(Date.now()-r.start)}</div>
+  <div class="kv"><span>Session estimate</span><b>${ln!=null?usd(ln):'—'} ${badge(srcOf(r))}</b></div><div class="kv"><span>Viewers now / peak</span><b>${num(r.viewers)} / ${num(r.peak)}</b></div>
+  <div class="kv"><span>Gift coins</span><b>${num(r.coins)}</b></div><div class="kv"><span>Rate</span><b>${ln!=null&&d>=MINH?usd(ln/d)+'/h':'—'}</b></div>
+  <div class="btn-row"><button class="btn sm" data-nav="live">Open Live →</button></div></section>`}
+
+/* ------------------------------ LIVE ------------------------------- */
+function momentum(r){
+  const el=(Date.now()-r.start)/MIN,full=Math.floor(el);
+  if(el<10)return {ready:false,el};
+  let lc=0,lch=0,tc=0,tch=0;
+  for(let i=0;i<full;i++){const x=r.minutes[i];if(!x)continue;tc+=x.c;tch+=x.ch;if(i>=full-5){lc+=x.c;lch+=x.ch}}
+  const ac=tc/full*5,ach=tch/full*5;
+  return {ready:true,el,lc,lch,ac,ach,g:ac>0?lc/ac:null,c:ach>0?lch/ach:null};
+}
+function series5(r,field){
+  const mins=Object.keys(r.minutes).map(Number);
+  if(mins.length){const n=Math.max(1,Math.ceil(Math.max(duration(r)*60,Math.max(...mins)+1)/5));const a=Array(n).fill(0);for(const [i,x] of Object.entries(r.minutes)){const j=Math.floor(i/5);if(j<n)a[j]+=x[field]||0}return {step:5,a}}
+  const bk=Object.keys(r.buckets).map(Number);if(!bk.length)return {step:15,a:[]};
+  const n=Math.min(96,Math.max(...bk)+1),key=field==='c'?'coins':field==='ch'?'chats':field==='g'?'gifts':'likes';
+  return {step:15,a:Array.from({length:n},(_,i)=>+r.buckets[i]?.[key]||0)};
+}
+function viewerSeries(r){if(!r.samples.length)return [];const n=Math.max(1,Math.ceil(duration(r)*12));const g=Array.from({length:n},()=>[]);for(const s of r.samples){const j=Math.floor((s.time-r.start)/(5*MIN));if(j>=0&&j<n)g[j].push(s.n)}return g.map(x=>x.length?mean(x):0)}
+function activityCharts(r){
+  const gs=series5(r,'c'),vs=viewerSeries(r);
+  const gData=gs.a.map((v,i)=>({value:v,label:`${i*gs.step}m`,tip:`Minute ${i*gs.step}–${(i+1)*gs.step}\n${num(v)} gift coins`}));
+  const vData=vs.map((v,i)=>({value:v,label:`${i*5}m`,tip:`Minute ${i*5}–${(i+1)*5}\n${v?num(v)+' avg viewers':'no viewer data'}`}));
+  return `<div class="grid g-2 mt"><section class="card"><div class="card-head"><h3>Gift activity · per ${gs.step} min</h3>${badge('signal')}</div>${bars(gData,{fmt:numC,empty:'No gifts captured yet.'})}<p class="fine">Gift coins as reported by TikFinity. A gap can mean no gifts or a capture interruption.</p></section>
+  <section class="card"><div class="card-head"><h3>Concurrent viewers · 5 min average</h3>${badge('signal')}</div>${bars(vData,{fmt:numC,empty:'No viewer counts received yet (TikFinity “roomUser” events).'})}</section></div>`;
+}
+function topGifters(r,n=8){const a=Object.entries(r.giftTotals||{}).sort((x,y)=>y[1]-x[1]).slice(0,n);return a.length?`<div class="list">${a.map(([u,v],i)=>`<div class="li"><span class="rank ${i<3?'top':''}">${i+1}</span><span class="grow">${esc(u)}</span><small>${num(v)} coins</small></div>`).join('')}</div>`:'<div class="empty">No gifts yet.</div>'}
+function feedHTML(list){return list.length?`<div class="feed list">${list.map(e=>`<div class="li"><span class="tag ${esc(e.kind)}">${esc(e.kind)}</span><span class="grow">${esc(e.description)}</span><small>${fmtTime(e.time)}</small></div>`).join('')}</div>`:'<div class="empty">Waiting for gifts, follows, shares and subscriptions…</div>'}
+function dl(id,field,defaults){const vals=[...new Set([...defaults,...S.history.map(r=>r[field]).filter(Boolean)])];return `<datalist id="${id}">${vals.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`}
+function setupForm(target){
+  const src=target==='sess'?S.active:S.plan,a=target==='sess'?'data-sess':'data-plan';
+  const f=(k,l,list)=>`<label class="f"><span>${l}</span><input ${a}="${k}" data-k="${target}-${k}" value="${esc(src[k])}" ${list?`list="${list}"`:''} maxlength="120"></label>`;
+  return `<div class="form">${f('format','Format','dl-format')}${f('setup','Lighting / camera setup','dl-setup')}${f('genre','Music genre / artists','dl-genre')}${f('test','Experiment tag','dl-test')}
+   <label class="f wide"><span>Stream title</span><input ${a}="title" data-k="${target}-title" value="${esc(src.title)}" maxlength="200"></label>
+   <label class="f wide"><span>Notes / hypothesis</span><textarea ${a}="notes" data-k="${target}-notes" rows="2" maxlength="1000">${esc(src.notes)}</textarea></label></div>
+   ${dl('dl-format','format',['Latin music reactions','Song requests','Just chatting','Mixed / other'])}${dl('dl-setup','setup',['Red LEDs','Ring light','Fireplace / warm','Other'])}${dl('dl-genre','genre',['Reggaeton','Regional Mexican','Bachata','Salsa','Latin pop','Mixed'])}${dl('dl-test','test',['Baseline / no change','Earlier start','Lighting','Stream title','Music genre','Duration','Reaction format'])}`;
+}
+function pageLive(){
+  const remote=!S.active&&remoteLiveNow(),r=S.active||remote||null,[cl,cc]=connState();
+  let h='';
+  if(remote){const upd=+remote._ts||remote.start,stale=Date.now()-upd>3*MIN;
+    h+=`<section class="card" style="margin-bottom:14px"><div class="card-head"><h3>Watching the streaming computer</h3>${badge('live')}</div>
+     <div class="elapsed" data-elapsed="${remote.start}">${fmtClock(Date.now()-remote.start)}</div>
+     <p class="muted" style="margin:0">Started ${fmtDT(remote.start)} · last update from the streaming PC <b class="${stale?'warn':''}">${ago(upd)}</b>. Updates arrive about every 30 seconds.${stale?' No update for a few minutes — the stream may have ended or the dashboard on the streaming PC was closed.':''}</p></section>`}
+  if(!remote||S.settings.autoConnect)h+=`<div class="grid g-2">
+   <section class="card"><div class="card-head"><h3>TikFinity connection</h3><span class="pill ${cc}"><i></i>${esc(cl)}</span></div>
+    <p class="muted" style="margin:0 0 10px">${esc(connMsg)}</p>
+    <div class="kv"><span>Endpoint</span><b class="mono">${esc(S.settings.wsUrl)}</b></div>
+    <div class="kv"><span>Events received (this page load)</span><b>${num(received)}</b></div>
+    <div class="kv"><span>Last event</span><b>${lastEventAt?ago(lastEventAt):'None yet'}</b></div>
+    <div class="kv"><span>Connection attempts</span><b>${attempts}</b></div>
+    <div class="btn-row">${conn==='offline'?btn('connect','Connect TikFinity','primary',S.demo?'disabled':''):btn('disconnect','Disconnect')}</div>
+    <p class="fine">Being connected to TikFinity is not the same as being LIVE. ${S.settings.autoStart?'A session starts automatically when real LIVE events arrive':'Auto-start is off — start sessions manually'}${S.settings.idleEndMin>0?` and auto-ended sessions close after ${S.settings.idleEndMin} min with no events`:''}.</p></section>
+   <section class="card"><div class="card-head"><h3>Session</h3>${S.active?badge('live'):''}</div>
+    ${S.active?`<div class="elapsed" data-elapsed="${r.start}">${fmtClock(Date.now()-r.start)}</div><div class="kv"><span>Started</span><b>${fmtDT(r.start)}</b></div><div class="kv"><span>Started by</span><b>${r.source==='auto'?'LIVE events (auto)':'You (manual)'}</b></div><div class="kv"><span>Last LIVE event</span><b>${r.lastEventAt?ago(r.lastEventAt):'None yet'}</b></div>
+      <div class="btn-row">${btn('finish','End session','danger')}</div>`
+      :`<div class="big-state">Not recording here</div><p class="muted">This computer is not recording a livestream${remote?' (another computer is)':''}.</p><div class="btn-row">${btn('start','Start session manually','',S.demo?'disabled':'')}</div><p class="fine">Use manual start only if TikFinity is not sending events.</p>`}</section></div>`;
+  if(r){
+    const ln=liveNet(r),d=duration(r),src=srcOf(r),mo=momentum(r);
+    const last5=x=>{const f=Math.floor((Date.now()-r.start)/MIN);let s=0;for(let i=Math.max(0,f-5);i<f;i++)s+=r.minutes[i]?.[x]||0;return s};
+    h+=`<div class="grid g-4 mt">
+     ${kpi('Session earnings',ln!=null?usd(ln):'—',{b:badge(src),sub:src==='pending'?'Calibrate in Settings for a live estimate, or add diamonds after the stream':src==='calibrated'?`${num(r.coins)} coins × $${S.liveRate}/coin`:''})}
+     ${kpi('Hourly rate',ln!=null&&d>=MINH?usd(ln/d)+'/h':'—',{sub:`Target ${usd(requiredRate())}/h · baseline ${usd(legacyRate())}/h`})}
+     ${kpi('Viewers',num(r.viewers),{sub:`Peak ${num(r.peak)}`,b:badge('signal')})}
+     ${kpi('Gift coins',num(r.coins),{sub:`${num(r.gifts)} gifts · ${r.gifters.length} gifters — not diamonds`,b:badge('signal')})}
+     ${kpi('Chat / min',(last5('ch')/5).toFixed(1),{sub:`${num(r.chats)} chats this session`})}
+     ${kpi('New followers',num(r.follows),{sub:`${num(r.shares)} shares · ${num(r.subs)} subs`})}
+     ${kpi('Likes',numC(r.likes),{sub:`${numC(last5('l'))} in last 5 min`})}
+     ${kpi('Viewer joins',num(r.joins),{sub:'TikFinity “member” events'})}
+    </div>`;
+    let mh;
+    if(!mo.ready)mh=`<div class="big-state">Warming up</div><p class="muted">Momentum needs 10 minutes of data (${Math.floor(mo.el)} min so far).</p>`;
+    else{const s=mo.g??mo.c;const st=s==null?'No activity yet':s>=1.25?'Heating up':s<=0.75?'Cooling down':'Steady';
+      mh=`<div class="big-state ${s>=1.25?'goldt':s!=null&&s<=0.75?'':''}">${st}</div>
+      <div class="gauge"><em style="left:${s==null?50:Math.min(2,s)/2*100}%"></em></div><div class="gauge-x"><span>0× · quiet</span><span>1× · session average</span><span>2×+ · hot</span></div>
+      <div class="formula"><b>How this is calculated</b><br>Gift coins in the last 5 full minutes: <b>${num(mo.lc)}</b> ÷ this session's average per 5 minutes: <b>${num(mo.ac)}</b> = <b>${mo.g!=null?mo.g.toFixed(2)+'×':'n/a'}</b><br>
+      Chats in the last 5 full minutes: <b>${num(mo.lch)}</b> ÷ average per 5 minutes: <b>${num(mo.ach)}</b> = <b>${mo.c!=null?mo.c.toFixed(2)+'×':'n/a'}</b><br>The indicator uses the gift ratio, falling back to chat when there are no gifts yet. ≥1.25× = heating up, ≤0.75× = cooling.</div>`}
+    h+=`<div class="grid g-12 mt"><section class="card"><div class="card-head"><h3>Momentum</h3></div>${mh}</section>
+      <section class="card"><div class="card-head"><h3>Significant events</h3><span class="hint">Gifts ≥1,000 coins are tagged BIG</span></div>${feedHTML(r.events.slice(-120).reverse())}</section></div>`;
+    h+=activityCharts(r);
+    if(remote)h+=`<div class="grid g-2 mt"><section class="card"><div class="card-head"><h3>Top gifters · this session</h3></div>${topGifters(r)}</section>
+      <section class="card"><div class="card-head"><h3>Session setup & moments</h3></div><div class="kv"><span>Format</span><b>${esc(r.format||'—')}</b></div><div class="kv"><span>Lighting / setup</span><b>${esc(r.setup||'—')}</b></div><div class="kv"><span>Genre</span><b>${esc(r.genre||'—')}</b></div><div class="kv"><span>Title</span><b>${esc(r.title||'—')}</b></div>
+       <div class="list mt">${r.marks.slice(-6).reverse().map(m=>`<div class="li"><span class="tag MARK">${Math.floor((m.time-r.start)/MIN)}m</span><span class="grow">${esc(m.text)}</span></div>`).join('')}</div></section></div>`;
+    else h+=`<div class="grid g-3 mt"><section class="card"><div class="card-head"><h3>Top gifters · this session</h3></div>${topGifters(r)}</section>
+      <section class="card"><div class="card-head"><h3>Mark a moment</h3></div><p class="fine" style="margin-top:0">Log a song, segment or reaction so you can line it up with gift activity later.</p>
+       <input id="moment" data-draft="moment" data-k="moment" value="${esc(drafts.moment)}" placeholder="e.g. Started Bad Bunny block" maxlength="180">
+       <div class="btn-row">${btn('mark','Add timestamp','primary')}</div>
+       <div class="list mt">${r.marks.slice(-6).reverse().map(m=>`<div class="li"><span class="tag MARK">${Math.floor((m.time-r.start)/MIN)}m</span><span class="grow">${esc(m.text)}</span></div>`).join('')}</div></section>
+      <section class="card"><div class="card-head"><h3>This session's setup</h3></div>${setupForm('sess')}</section></div>`;
+  }else{
+    h+=`<div class="grid g-21 mt"><section class="card"><div class="card-head"><h3>Next stream plan</h3><span class="hint">Saved automatically · copied into the next session</span></div>${setupForm('plan')}</section>
+     <section class="card"><div class="card-head"><h3>Recent signal feed</h3></div>${feedHTML(feed.slice(0,60))}</section></div>`;
+  }
+  h+=`<section class="card mt"><details><summary>Diagnostics — event types received this page load</summary><div class="mt">${Object.keys(evCounts).length?Object.entries(evCounts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="kv"><span class="mono">${esc(k)}</span><b>${num(v)}</b></div>`).join(''):'<p class="fine">Nothing received yet.</p>'}
+   <p class="fine">Counted: gift, chat, like, share, follow, subscribe, roomUser, member. “social” is ignored on purpose because TikFinity also sends separate follow/share events. Gift streaks are counted once when the streak ends, and repeated message IDs are discarded.</p></div></details></section>`;
+  return h;
+}
+
+/* ---------------------------- SESSIONS ---------------------------- */
+function pageSessions(){
+  const b=rangeBounds(),rs=S.history.filter(r=>inB(r,b)).sort((a,b)=>b.start-a.start);
+  const pend=rs.filter(r=>net(r)===null).length;
+  let h=rangeBar(`Showing ${rs.length} of ${S.history.length} sessions`);
+  h+=`<section class="card"><div class="card-head"><h3>Session archive</h3><div style="display:flex;gap:8px;flex-wrap:wrap">${btn('new-session','+ Add past session','sm')}</div></div>
+   ${pend?`<div class="banner warn">${pend} session${pend>1?'s need':' needs'} reward diamonds or a payout. Find the session in TikTok LIVE Center → copy “Diamonds” into the column below. A verified payout overrides the diamond estimate; TikTok's share is never deducted twice.</div>`:''}
+   ${rs.length?`<div class="scroll"><table><thead><tr><th>Date</th><th class="num">Duration</th><th>Format · setup</th><th class="num">Peak</th><th class="num">Gift coins</th><th class="num">Reward diamonds</th><th class="num">Verified payout $</th><th class="num">Net</th><th class="num">Net/h</th><th>Source</th><th></th></tr></thead><tbody>
+   ${rs.map(r=>{const n=net(r),rt=rate(r),imp=r.source==='import';return `<tr><td>${fmtDT(r.start)}${imp?' <span class="badge b-hist">Imported</span>':''}</td><td class="num">${fmtDur(duration(r))}</td><td>${esc(r.format||'—')}<br><span class="fine">${esc(r.setup||'')}</span></td>
+     <td class="num">${imp&&!r.peak?'—':num(r.peak)}</td><td class="num">${imp&&!r.coins?'—':num(r.coins)}</td>
+     <td class="num"><input type="number" min="0" step="1" data-sid="${r.id}" data-field="diamonds" data-k="d-${r.id}" value="${r.diamonds??''}" placeholder="—"></td>
+     <td class="num"><input type="number" min="0" step="0.01" data-sid="${r.id}" data-field="payout" data-k="p-${r.id}" value="${r.payout??''}" placeholder="—"></td>
+     <td class="num"><b>${n===null?'—':usd(n)}</b></td><td class="num">${rt===null?'—':usd(rt)}</td><td>${badge(srcOf(r)==='calibrated'?'pending':srcOf(r))}</td><td><button class="btn sm ghost" data-act="open-session" data-id="${r.id}">Details</button></td></tr>`}).join('')}
+   </tbody></table></div>`:'<div class="empty">No sessions in this range.</div>'}
+   <p class="fine">Net = verified payout if entered, otherwise reward diamonds × $${S.diamondRate} (set in Settings), otherwise an imported TikTok USD estimate. Gift coins from TikFinity are never converted automatically.</p></section>`;
+  return h;
+}
+function openSession(id,isNew=false){
+  const r=isNew?normSession({id:uniqueId(),start:Date.now()-2*HOUR,end:Date.now()-HOUR,source:'manual-entry',format:'',setup:'',title:'',test:'',notes:'',genre:''}):S.history.find(x=>x.id===id);
+  if(!r)return;modalSession=r;modalNew=isNew;
+  const f=(k,l,type='text',extra='')=>`<label class="f"><span>${l}</span><input id="ms-${k}" type="${type}" value="${esc(type==='datetime-local'?toLocalInput(r[k]):r[k]??'')}" ${extra}></label>`;
+  const n=net(r);
+  $('#modal').innerHTML=`<div class="modal-head"><h2>${isNew?'Add past session':fmtDT(r.start)}</h2>${isNew?'':badge(srcOf(r)==='calibrated'?'pending':srcOf(r))}<span style="margin-left:auto"></span>${btn('close-modal','Close','ghost sm')}</div>
+  <div class="modal-body">
+   ${isNew?'':`<div class="grid g-4">${kpi('Net',n===null?'—':usd(n),{b:badge(srcOf(r)==='calibrated'?'pending':srcOf(r))})}${kpi('Duration',fmtDur(duration(r)),{sub:rate(r)!=null?usd(rate(r))+'/h':''})}${kpi('Peak viewers',r.peak!=null?num(r.peak):'—',{})}${kpi('Gift coins',num(r.coins),{sub:`${num(r.gifts)} gifts · ${r.gifters.length} gifters`})}</div>`}
+   <div class="section-title" style="margin-top:${isNew?0:22}px"><h2>Details</h2><span>Corrections are saved to this session only</span></div>
+   <div class="form">${f('start','Start','datetime-local')}${f('end','End','datetime-local')}${f('diamonds','Official reward diamonds','number','min="0" step="1"')}${f('payout','Verified net payout (USD)','number','min="0" step="0.01"')}
+    ${f('peak','Peak viewers','number','min="0" step="1"')}${f('format','Format')}${f('setup','Lighting / setup')}${f('genre','Genre / artists')}${f('test','Experiment tag')}${f('title','Stream title')}
+    <label class="f wide"><span>Notes</span><textarea id="ms-notes" rows="2">${esc(r.notes)}</textarea></label></div>
+   <div class="btn-row">${btn('save-session',isNew?'Add session':'Save changes','primary')}${isNew?'':btn('export-session','Export raw events')+btn('delete-session','Delete session','danger')}</div>
+   ${isNew?'':`${activityCharts(r)}<div class="grid g-2 mt"><section class="card"><div class="card-head"><h3>Top gifters</h3></div>${topGifters(r)}</section>
+    <section class="card"><div class="card-head"><h3>Moments & significant events</h3></div>${feedHTML([...r.marks.map(m=>({time:m.time,kind:'MARK',description:m.text})),...r.events].sort((a,b)=>a.time-b.time).slice(-150))}</section></div>`}
+  </div>`;
+  if(!$('#modal').open)$('#modal').showModal();
+}
+let modalSession=null,modalNew=false;
+function saveModalSession(){
+  const r=modalSession;if(!r)return;const g=id=>$('#ms-'+id).value;
+  const st=Date.parse(g('start')),en=Date.parse(g('end'));
+  if(!Number.isFinite(st)||!Number.isFinite(en)||en<=st)return toast('End must be after start.');
+  if(en-st>24*HOUR)return toast('A session cannot be longer than 24 hours — check the dates.');
+  const nums={};for(const k of ['diamonds','payout','peak']){const v=pnum(g(k));if(Number.isNaN(v)||(v!==null&&v<0))return toast('Enter a non-negative number for '+k+'.');nums[k]=v}
+  Object.assign(r,{start:st,end:en,diamonds:nums.diamonds,payout:nums.payout,peak:nums.peak??(modalNew?null:r.peak),format:g('format').trim(),setup:g('setup').trim(),genre:g('genre').trim(),test:g('test').trim(),title:g('title').trim(),notes:$('#ms-notes').value});
+  touch(r);if(modalNew){S.history.push(r);modalNew=false}
+  save();$('#modal').close();render();toast('Session saved.');
+}
+
+/* ---------------------------- OPTIMIZE ---------------------------- */
+const DIMS={
+  weekday:{l:'Day of week',f:r=>WEEKDAYS[new Date(r.start).getDay()]},
+  window:{l:'Start time',f:r=>{const h=new Date(r.start).getHours();return h<5?'Late night (12–5 AM)':h<12?'Morning (5 AM–12 PM)':h<17?'Afternoon (12–5 PM)':h<21?'Evening (5–9 PM)':'Night (9 PM–12 AM)'}},
+  duration:{l:'Session length',f:r=>{const d=duration(r);return d<1?'Under 1h':d<2?'1–2h':d<3?'2–3h':'3h+'}},
+  format:{l:'Format',f:r=>r.format},setup:{l:'Lighting / setup',f:r=>r.setup},genre:{l:'Genre',f:r=>r.genre},test:{l:'Experiment tag',f:r=>r.test},title:{l:'Stream title',f:r=>r.title}};
+function groupBy(rs,f){const g=new Map();for(const r of rs){const k=f(r);if(k==null||String(k).trim()==='')continue;if(!g.has(k))g.set(k,[]);g.get(k).push(r)}
+  return [...g].map(([k,a])=>{const n=sum(a,net),h=sum(a,duration);return {k,n:a.length,net:n,h,rate:h>0?n/h:0,a}}).sort((x,y)=>y.rate-x.rate)}
+function recommendations(rs){
+  const out=[];
+  for(const [key,d] of Object.entries(DIMS)){if(key==='title')continue;const g=groupBy(rs,d.f).filter(x=>x.n>=3);if(g.length<2)continue;const best=g[0],worst=g.at(-1);
+    if(worst.rate>0&&best.rate<worst.rate*1.2)continue;
+    out.push({n:Math.min(best.n,worst.n),text:`${d.l}: “${best.k}” sessions have averaged ${usd(best.rate)}/h net vs ${usd(worst.rate)}/h for “${worst.k}” (${best.n} vs ${worst.n} sessions).`,dim:d.l})}
+  const hr=hourProfile(rs);if(hr&&hr.rows.length>=2){const [h1,h2]=hr.rows;if(h2.n>=3&&h1.avg>0){const r=h2.avg/h1.avg;if(r>1.2||r<0.83)out.push({n:h2.n,dim:'Within-session timing',text:`In sessions that lasted at least 2 hours, hour 2 produced ${r>1?((r-1)*100).toFixed(0)+'% more':((1-r)*100).toFixed(0)+'% less'} gift activity than hour 1 (${h2.n} sessions, gift coins — a signal, not net).`})}}
+  return out.sort((a,b)=>b.n-a.n);
+}
+function hourProfile(rs){
+  const withData=rs.filter(r=>Object.keys(r.minutes).length||Object.keys(r.buckets).length);if(!withData.length)return null;
+  const rows=[];for(let h=0;h<4;h++){const cov=withData.filter(r=>duration(r)>=h+1);if(!cov.length)break;const v=cov.map(r=>{const s=series5(r,'c');const per=60/s.step;return sum(s.a.slice(h*per,(h+1)*per))});rows.push({k:`Hour ${h+1}`,n:cov.length,avg:mean(v)})}
+  return {rows,n:withData.length};
+}
+function groupTable(key,rs){
+  const d=DIMS[key],g=groupBy(rs,d.f);if(!g.length)return `<section class="card"><div class="card-head"><h3>${d.l}</h3></div><div class="empty">No sessions tagged with ${d.l.toLowerCase()} yet.</div></section>`;
+  const max=Math.max(...g.map(x=>x.rate));
+  return `<section class="card"><div class="card-head"><h3>${d.l}</h3><span class="hint">net per hour</span></div>
+  ${g.map(x=>`<div class="bars-list"><div class="row" data-tip="${esc(x.k)}\n${x.n} sessions · ${fmtDur(x.h)}\n${usd(x.net)} net"><span>${esc(x.k)}</span><div class="hbar"><i style="width:${max>0?x.rate/max*100:0}%"></i></div><b>${usd0(x.rate)}</b></div></div><div style="margin:-4px 0 6px">${confTag(x.n)}</div>`).join('')}</section>`;
+}
+function pageOptimize(){
+  const b=rangeBounds(),all=S.history.filter(r=>inB(r,b)),rs=rated(all),recs=recommendations(rs);
+  let h=rangeBar(`${rs.length} of ${all.length} sessions have net data and count toward analysis`);
+  h+=`<section class="card"><div class="card-head"><h3>Recommendations</h3><span class="hint">${esc(b.label)} · observational, not proof of cause</span></div>
+   ${recs.length?recs.map(r=>`<div class="rec"><p>${esc(r.text)}</p><div class="fine">${confTag(r.n)}<span>${esc(b.label)}</span><span>Correlation, not causation — other factors (day, title, audience mood) may explain the gap. Test it in Experiments.</span></div></div>`).join('')
+   :`<div class="empty">Not enough comparable data yet. A recommendation appears only when two groups each have at least 3 sessions with net data and differ by 20% or more. You currently have ${rs.length} rated session${rs.length===1?'':'s'} in this range.</div>`}</section>`;
+  h+=`<div class="grid g-3 mt">${groupTable('weekday',rs)}${groupTable('window',rs)}${groupTable('duration',rs)}</div>`;
+  h+=`<div class="grid g-3 mt">${groupTable('format',rs)}${groupTable('setup',rs)}${groupTable('genre',rs)}</div>`;
+  h+=`<div class="grid g-2 mt">${groupTable('test',rs)}${groupTable('title',rs)}</div>`;
+  const hp=hourProfile(all);
+  h+=`<div class="grid g-2 mt"><section class="card"><div class="card-head"><h3>Gift activity by hour of session</h3>${badge('signal')}</div>
+   ${hp&&hp.rows.length?hbars(hp.rows.map(x=>({k:`${x.k} (n=${x.n})`,v:x.avg,tip:`${x.k}: average ${num(x.avg)} gift coins\nAcross ${x.n} sessions that lasted at least ${x.k.split(' ')[1]}h`})),{fmt:numC}):'<div class="empty">Needs sessions recorded through TikFinity.</div>'}
+   <p class="fine">Average gift coins in each hour, counting only sessions that lasted the whole hour. Shows where in a stream gifting tends to happen. TikFinity signal, not net earnings.</p></section>
+   ${highLow(rs)}</div>`;
+  return h;
+}
+function highLow(rs){
+  if(rs.length<8)return `<section class="card"><div class="card-head"><h3>High vs low earning sessions</h3></div><div class="empty">Needs at least 8 sessions with net data (you have ${rs.length}).</div></section>`;
+  const s=[...rs].sort((a,b)=>rate(b)-rate(a)),q=Math.max(2,Math.floor(s.length/4)),top=s.slice(0,q),bot=s.slice(-q);
+  const mode=(a,k)=>{const c={};a.forEach(r=>{if(r[k])c[r[k]]=(c[r[k]]||0)+1});const e=Object.entries(c).sort((x,y)=>y[1]-x[1])[0];return e?`${e[0]} (${e[1]}/${a.length})`:'—'};
+  const avgH=a=>mean(a.map(r=>new Date(r.start).getHours()+new Date(r.start).getMinutes()/60));
+  const clock=h=>{const hh=Math.floor(h),mm=Math.round((h-hh)*60);return new Date(2000,0,1,hh,mm).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
+  const row=(l,f)=>`<tr><td>${l}</td><td class="num">${f(top)}</td><td class="num">${f(bot)}</td></tr>`;
+  return `<section class="card"><div class="card-head"><h3>High vs low earning sessions</h3><span class="hint">top vs bottom ${q} by net/h</span></div><div class="scroll"><table><thead><tr><th></th><th class="num">Top ${q}</th><th class="num">Bottom ${q}</th></tr></thead><tbody>
+   ${row('Net per hour',a=>usd(sum(a,net)/sum(a,duration)))}${row('Avg duration',a=>fmtDur(mean(a.map(duration))))}${row('Avg start time',a=>clock(avgH(a)))}
+   ${row('Avg peak viewers',a=>{const v=a.map(r=>r.peak).filter(x=>x>0);return v.length?num(mean(v)):'—'})}${row('Chats per hour',a=>num(sum(a,r=>r.chats||0)/sum(a,duration)))}
+   ${row('Most common format',a=>esc(mode(a,'format')))}${row('Most common setup',a=>esc(mode(a,'setup')))}</tbody></table></div>
+   <p class="fine">Describes what high- and low-earning sessions had in common. It does not prove what caused the difference.</p></section>`;
+}
+
+/* ---------------------------- COMMUNITY ---------------------------- */
+function supporterIndex(rs){const t=new Map();for(const r of rs){const names=new Set([...r.gifters,...Object.keys(r.giftTotals)]);for(const u of names){const o=t.get(u)||{u,coins:0,sessions:0,first:r.start,last:r.start};o.coins+=+r.giftTotals[u]||0;o.sessions++;o.first=Math.min(o.first,r.start);o.last=Math.max(o.last,r.start);t.set(u,o)}}return t}
+function pageCommunity(){
+  const b=rangeBounds(),pb=prevBounds(b),rs=S.history.filter(r=>inB(r,b)),allIdx=supporterIndex(S.history),idx=supporterIndex(rs);
+  const list=[...idx.values()],coins=sum(list,x=>x.coins),sorted=[...list].sort((a,b)=>b.coins-a.coins);
+  const returning=list.filter(x=>(allIdx.get(x.u)?.sessions||0)>=2),newS=list.filter(x=>allIdx.get(x.u).first>=b.from);
+  const top5=sum(sorted.slice(0,5),x=>x.coins),retCoins=sum(returning,x=>x.coins);
+  let retention=null;if(pb){const prev=supporterIndex(S.history.filter(r=>inB(r,pb)));if(prev.size){let k=0;for(const u of prev.keys())if(idx.has(u))k++;retention=k/prev.size}}
+  let h=rangeBar(`${rs.length} sessions · supporters are counted from TikFinity gift events`);
+  h+=`<div class="grid g-4">${kpi('Unique gifters',num(list.length),{b:badge('signal')})}${kpi('Returning gifters',num(returning.length),{sub:'Gifted in 2+ sessions (all time)'})}
+   ${kpi('New supporters',num(newS.length),{sub:'First gift falls in this range'})}${kpi('Gifter retention',retention==null?'—':pct(retention),{sub:pb?'Share of the previous period’s gifters who gifted again':'Pick a bounded range'})}
+   ${kpi('Avg coins per gifter',list.length?num(coins/list.length):'—',{sub:'Gift coins, not money'})}${kpi('Avg gift size',rs.length&&sum(rs,r=>r.gifts)?num(sum(rs,r=>r.coins)/sum(rs,r=>r.gifts))+' coins':'—',{})}
+   ${kpi('Top-5 concentration',coins?pct(top5/coins):'—',{sub:'Share of gift coins from the top 5 supporters'})}${kpi('Returning supporter share',coins?pct(retCoins/coins):'—',{sub:'Gift coins from repeat supporters'})}</div>`;
+  if(coins&&top5/coins>0.6)h+=`<div class="banner warn mt">Over 60% of gift activity comes from 5 people. That makes income fragile, and a broader base of smaller supporters is the healthier path.</div>`;
+  const tl=[...rs].sort((a,b)=>a.start-b.start).slice(-40).map(r=>({value:new Set([...r.gifters,...Object.keys(r.giftTotals)]).size,label:fmtDay(r.start),tip:`${fmtDT(r.start)}\n${new Set([...r.gifters,...Object.keys(r.giftTotals)]).size} unique gifters\n${num(r.follows)} new follows · ${num(r.chats)} chats`}));
+  h+=`<div class="grid g-21 mt"><section class="card"><div class="card-head"><h3>Supporter leaderboard</h3><span class="hint">${esc(b.label)}</span></div>
+   ${sorted.length?`<div class="scroll"><table><thead><tr><th>#</th><th>Supporter</th><th class="num">Gift coins</th><th class="num">Sessions</th><th>First seen</th><th>Last seen</th></tr></thead><tbody>${sorted.slice(0,25).map((x,i)=>`<tr><td><span class="rank ${i<3?'top':''}">${i+1}</span></td><td>${esc(x.u)}${allIdx.get(x.u).first>=b.from?' <span class="badge b-ver">new</span>':''}</td><td class="num">${x.coins?num(x.coins):'—'}</td><td class="num">${x.sessions}</td><td>${fmtDay(allIdx.get(x.u).first)}</td><td>${fmtDay(x.last)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No gift events recorded in this range.</div>'}
+   <p class="fine">Use this to thank people, not to pressure them. Coins for sessions recorded before V4 show as “—” because older versions stored only names.</p></section>
+   <section class="card"><div class="card-head"><h3>Unique gifters per session</h3></div>${bars(tl,{fmt:numC,empty:'No sessions yet.'})}</section></div>`;
+  h+=`<section class="card mt"><div class="card-head"><h3>Privacy</h3></div><p class="muted" style="margin-top:0">Only public TikTok handles and gift totals from TikFinity are stored, in this browser. Chat messages are counted but their text is never saved. Nothing about a viewer's finances or personal traits is inferred.</p>
+   <div class="btn-row">${btn('anonymize','Anonymize all supporter names now','danger sm')}<button class="btn sm" data-nav="settings">Retention settings →</button></div></section>`;
+  return h;
+}
+
+/* --------------------------- EXPERIMENTS --------------------------- */
+const EXP_VARS=[['setup','Lighting / setup'],['format','Format'],['genre','Genre'],['test','Experiment tag'],['title','Stream title'],['weekday','Day of week'],['window','Start time'],['duration','Session length']];
+const EXP_METRICS=[['rate','Net per hour'],['chats','Chats per hour'],['peak','Avg peak viewers'],['gifters','Avg unique gifters']];
+function expStats(rs){const rr=rated(rs),h=sum(rs,duration);return {n:rs.length,nr:rr.length,rate:sum(rr,duration)>0?sum(rr,net)/sum(rr,duration):null,chats:h>0?sum(rs,r=>r.chats||0)/h:null,
+  peak:rs.filter(r=>r.peak>0).length?mean(rs.filter(r=>r.peak>0).map(r=>r.peak)):null,gifters:rs.length?mean(rs.map(r=>new Set([...r.gifters,...Object.keys(r.giftTotals)]).size)):null}}
+function expResult(x){
+  const from=x.from?Date.parse(x.from+'T00:00'):-Infinity,to=x.to?Date.parse(x.to+'T00:00')+DAY-1:Infinity;
+  const f=DIMS[x.variable]?.f||(r=>r[x.variable]),norm=v=>String(v??'').trim().toLowerCase();
+  const rs=S.history.filter(r=>r.start>=from&&r.start<=to);
+  const A=rs.filter(r=>x.a&&norm(f(r))===norm(x.a)),B=rs.filter(r=>x.b&&norm(f(r))===norm(x.b));
+  return {A:expStats(A),B:expStats(B)};
+}
+function pageExperiments(){
+  let h=`<section class="card"><div class="card-head"><h3>Experiment lab</h3>${btn('new-exp','+ New experiment','primary sm')}</div>
+   <p class="muted" style="margin:0">Change one thing, keep the rest the same, and compare. Tag sessions on the Live page (format, lighting, genre, experiment tag) and the lab matches them to variant A or B automatically. Aim for at least 3 sessions per variant on similar days and times.</p></section>`;
+  if(!S.experiments.length)h+=`<div class="empty card mt">No experiments yet. Examples: “Red LEDs vs Ring light”, “7 PM vs 10 PM start”, “1h vs 2h sessions”.</div>`;
+  for(const x of S.experiments){
+    const {A,B}=expResult(x),mk=x.metric||'rate',fmt=mk==='rate'?v=>v==null?'—':usd(v)+'/h':v=>v==null?'—':num(v);
+    const va=A[mk],vb=B[mk],nA=mk==='rate'?A.nr:A.n,nB=mk==='rate'?B.nr:B.n;
+    let verdict;if(nA<3||nB<3)verdict=`Inconclusive — need at least 3 sessions per variant (A: ${nA}, B: ${nB}).`;
+    else if(va==null||vb==null)verdict='Inconclusive — the chosen metric is missing for one variant.';
+    else{const lead=va>=vb?'A':'B',hi=Math.max(va,vb),lo=Math.min(va,vb),d=lo>0?(hi-lo)/lo:null;verdict=d!=null&&d<0.15?`No meaningful difference yet (${(d*100).toFixed(0)}% apart). Keep testing or keep the cheaper/easier option.`:`Variant ${lead} (${esc(lead==='A'?x.a:x.b)}) leads by ${d==null?'—':(d*100).toFixed(0)+'%'} on ${EXP_METRICS.find(m=>m[0]===mk)[1].toLowerCase()}. ${conf(Math.min(nA,nB))[0]} — repeat before treating it as a rule.`}
+    const fld=(k,l,type='text',extra='')=>`<label class="f"><span>${l}</span><input type="${type}" data-exp="${x.id}" data-field="${k}" data-k="e-${x.id}-${k}" value="${esc(x[k]??'')}" ${extra}></label>`;
+    const sel=(k,l,opts)=>`<label class="f"><span>${l}</span><select data-exp="${x.id}" data-field="${k}">${opts.map(([v,t])=>`<option value="${v}" ${x[k]===v?'selected':''}>${t}</option>`).join('')}</select></label>`;
+    h+=`<div class="exp"><div class="card-head"><h3 style="font-size:16px;letter-spacing:0;text-transform:none;color:var(--text);font-family:var(--serif)">${esc(x.name||'Untitled experiment')}</h3><div style="display:flex;gap:8px;align-items:center">${x.status==='done'?'<span class="badge b-ver">Concluded</span>':'<span class="badge b-est">Running</span>'}${btn('del-exp','Delete','danger sm',`data-id="${x.id}"`)}</div></div>
+     <div class="form">${fld('name','Name')}${sel('status','Status',[['running','Running'],['done','Concluded']])}
+     <label class="f wide"><span>Hypothesis</span><input data-exp="${x.id}" data-field="hypothesis" data-k="e-${x.id}-hyp" value="${esc(x.hypothesis||'')}" placeholder="e.g. Red LEDs make the stream feel warmer and increase gifting per hour"></label>
+     ${sel('variable','Variable being tested',EXP_VARS)}${sel('metric','Success metric',EXP_METRICS)}
+     ${fld('a','Variant A value','text','placeholder="must match the session tag exactly, e.g. Red LEDs"')}${fld('b','Variant B value','text','placeholder="e.g. Ring light"')}
+     ${fld('from','Test start','date')}${fld('to','Test end','date')}</div>
+     <div class="scroll mt"><table><thead><tr><th></th><th class="num">Sessions</th><th class="num">Net/h</th><th class="num">Chats/h</th><th class="num">Avg peak</th><th class="num">Avg gifters</th></tr></thead><tbody>
+      ${[['A',x.a,A],['B',x.b,B]].map(([l,v,s])=>`<tr><td><b>${l}</b> · ${esc(v||'—')}</td><td class="num">${s.n}${s.nr!==s.n?` <span class="fine">(${s.nr} with net)</span>`:''}</td><td class="num">${s.rate==null?'—':usd(s.rate)}</td><td class="num">${s.chats==null?'—':num(s.chats)}</td><td class="num">${s.peak==null?'—':num(s.peak)}</td><td class="num">${s.gifters==null?'—':s.gifters.toFixed(1)}</td></tr>`).join('')}</tbody></table></div>
+     <div class="verdict">${verdict} <span class="fine">Limits: small samples, different days and audience moods can all move results; this shows association, not cause.</span></div>
+     <div class="form mt"><label class="f wide"><span>Results & next action</span><textarea data-exp="${x.id}" data-field="conclusion" data-k="e-${x.id}-c" rows="2" placeholder="What you learned and what you'll do next">${esc(x.conclusion||'')}</textarea></label></div></div>`;
+  }
+  return h;
+}
+
+/* ----------------------------- FINANCE ----------------------------- */
+function weekly(n=12){const out=[];let ws=sow(Date.now());for(let i=0;i<n;i++){const from=ws-i*7*DAY,to=from+7*DAY-1;const rs=S.history.filter(r=>r.start>=from&&r.start<=to);out.unshift({from,rs,m:metrics(rs)})}return out}
+function calibrationSuggestion(){const rs=S.history.filter(r=>isNum(r.payout)&&r.coins>0&&r.source!=='import'&&r.source!=='demo');if(!rs.length)return null;return {n:rs.length,rate:sum(rs,r=>+r.payout)/sum(rs,r=>r.coins)}}
+function pageFinance(){
+  const b=rangeBounds(),rs=S.history.filter(r=>inB(r,b)),m=metrics(rs),ex=expensesIn(b.from,b.to),rr=rated(rs);
+  const days=Number.isFinite(b.from)?Math.max(1,(Math.min(b.to,Date.now())-b.from)/DAY):(S.history.length?Math.max(1,(Date.now()-Math.min(...S.history.map(r=>r.start)))/DAY):1);
+  const wk=weekly(12),complete=wk.slice(0,-1).filter(w=>w.m.n>0&&w.m.pending===0).slice(-4),wv=complete.map(w=>w.m.net),avgW=mean(wv),sdW=sdev(wv);
+  const rates=rr.map(rate),cv=rates.length>=3?sdev(rates)/mean(rates):null;
+  const bestShare=m.net>0&&rs.length?Math.max(...rs.map(r=>net(r)??0))/m.net:null;
+  const per100=rr.filter(r=>r.samples.length).map(r=>net(r)/mean(r.samples.map(s=>s.n))*100).filter(Number.isFinite);
+  const idx=supporterIndex(S.history),retC=sum(rs,r=>sum(Object.entries(r.giftTotals).filter(([u])=>(idx.get(u)?.sessions||0)>=2),([,v])=>v));
+  let h=rangeBar(`${m.n} sessions · ${esc(b.label)}`);
+  h+=`<div class="grid g-4">${kpi('Net creator earnings',usd(m.net),{b:badge(m.src),sub:`${usd(m.ver)} verified · ${usd(m.est)} estimated`})}${kpi('Operating expenses',usd(ex),{sub:'Prorated subscriptions + one-time costs'})}
+   ${kpi('Operating profit',usd(m.net-ex),{b:badge(m.src==='none'?'none':'estimated'),sub:'Net earnings − expenses, before income tax'})}${kpi('Net per hour',m.rate!=null?usd(m.rate):'—',{sub:`${fmtDur(m.hours)} streamed`})}
+   ${kpi('Net per session',m.nNet?usd(m.net/m.nNet):'—',{sub:`${m.nNet} sessions with net data`})}${kpi('Avg daily net',usd(m.net/days),{sub:`Across ${Math.round(days)} calendar days`})}
+   ${kpi('Revenue per 100 viewers',per100.length?usd(mean(per100)):'—',{sub:per100.length?`Per session, ${per100.length} sessions with viewer data`:'Needs viewer counts from TikFinity'})}
+   ${kpi('Consistency',cv==null?'—':(cv<0.35?'Steady':cv<0.7?'Variable':'Volatile'),{sub:cv==null?'Needs 3+ rated sessions':`Net/h varies ±${pct(cv)} between sessions (coefficient of variation)`})}
+   ${kpi('Best-session concentration',bestShare==null?'—':pct(bestShare),{sub:'Share of range net from the single best session'})}
+   ${kpi('Avg gift value',m.gifts?num(m.coins/m.gifts)+' coins':'—',{b:badge('signal')})}
+   ${kpi('Repeat-supporter share',m.coins?pct(retC/m.coins):'—',{sub:'Gift coins from people who gifted in 2+ sessions'})}
+   ${kpi('Weekly velocity',avgW!=null?usd(avgW)+'/wk':'—',{sub:complete.length?`Average of last ${complete.length} complete week${complete.length>1?'s':''} with full net data`:'Needs a complete week with net data'})}</div>`;
+  const fc=avgW!=null?avgW*52/12:null,sc=(m.rate??legacyRate())*S.weeklyHours*52/12;
+  h+=`<div class="grid g-21 mt"><section class="card"><div class="card-head"><h3>Weekly net · last 12 weeks</h3><div class="legend"><span><i></i>Net</span><span><i class="pend"></i>Has pending sessions</span></div></div>
+    ${bars(wk.map(w=>({value:w.m.net,cls:w.m.pending&&!w.m.net?'pend':'',label:fmtDay(w.from),tip:`Week of ${fmtDay(w.from)}\n${usd(w.m.net)} net · ${w.m.n} sessions${w.m.pending?`\n${w.m.pending} pending (not counted)`:''}`})),{})}</section>
+   <section class="card"><div class="card-head"><h3>Monthly forecast</h3>${badge('estimated')}</div>
+    <div class="kv"><span>Trend-based</span><b>${fc==null?'Not enough data':usd0(fc)+(sdW!=null?` <span class="fine">(${usd0(Math.max(0,(avgW-sdW)*52/12))}–${usd0((avgW+sdW)*52/12)})</span>`:'')}</b></div>
+    <div class="kv"><span>Plan-based</span><b>${usd0(sc)}</b></div><div class="kv"><span>Monthly goal</span><b>${usd0(S.monthlyGoal)}</b></div>
+    <p class="fine">Trend: average of the last ${complete.length||'—'} complete weeks with full net data × 52 ÷ 12, range ±1 standard deviation${complete.length<3?' (very few weeks — treat as rough)':''}. Plan: ${m.rate!=null?'your recorded':'baseline'} ${usd(m.rate??legacyRate())}/h × ${S.weeklyHours} h/week × 52 ÷ 12. Both are scenarios, not promises.</p></section></div>`;
+  h+=`<div class="grid g-2 mt"><section class="card"><div class="card-head"><h3>Operating expenses</h3>${btn('add-expense','+ Add expense','sm')}</div>
+    ${S.expenses.length?`<div class="scroll"><table><thead><tr><th>Item</th><th class="num">Amount $</th><th>Billing</th><th>Since</th><th></th></tr></thead><tbody>${S.expenses.map(e=>`<tr><td><input style="width:100%;text-align:left" data-expense="${e.id}" data-field="name" data-k="x-${e.id}-n" value="${esc(e.name)}"></td><td class="num"><input type="number" min="0" step="0.01" data-expense="${e.id}" data-field="amount" data-k="x-${e.id}-a" value="${esc(e.amount)}" style="width:90px"></td>
+      <td><select data-expense="${e.id}" data-field="cadence" style="width:auto">${[['monthly','Monthly'],['yearly','Yearly'],['once','One-time']].map(([v,l])=>`<option value="${v}" ${e.cadence===v?'selected':''}>${l}</option>`).join('')}</select></td><td><input type="date" data-expense="${e.id}" data-field="date" value="${esc(e.date)}" style="width:150px;text-align:left"></td><td>${btn('del-expense','✕','ghost sm',`data-id="${e.id}" aria-label="Delete"`)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No expenses yet — add TikFinity Pro, music licences, lighting, etc.</div>'}
+    <p class="fine">Recurring costs are spread per day from their start date, so any date range gets its fair share.</p></section>
+   <section class="card"><div class="card-head"><h3>Withdrawals received</h3>${btn('add-withdrawal','+ Add withdrawal','sm')}</div>
+    ${S.withdrawals.length?`<div class="scroll"><table><thead><tr><th>Date</th><th class="num">Amount $</th><th>Note</th><th></th></tr></thead><tbody>${S.withdrawals.map(w=>`<tr><td><input type="date" data-wd="${w.id}" data-field="date" value="${esc(w.date)}" style="width:150px;text-align:left"></td><td class="num"><input type="number" min="0" step="0.01" data-wd="${w.id}" data-field="amount" data-k="w-${w.id}-a" value="${esc(w.amount)}" style="width:100px"></td><td><input data-wd="${w.id}" data-field="note" data-k="w-${w.id}-n" value="${esc(w.note)}" style="width:100%;text-align:left"></td><td>${btn('del-withdrawal','✕','ghost sm',`data-id="${w.id}" aria-label="Delete"`)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="kv mt"><span>Total withdrawn</span><b>${usd(sum(S.withdrawals,w=>+w.amount||0))}</b></div>`:'<div class="empty">Record money that actually arrived in your bank/PayPal.</div>'}
+    <p class="fine">Withdrawals are cash movements of money you already earned. They are tracked separately and never added to earnings again.</p></section></div>`;
+  h+=`<section class="card mt"><div class="card-head"><h3>Targets & conversion</h3></div><div class="form" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <label class="f"><span>Weekly net goal ($)</span><input id="p-goal" type="number" min="1" value="${S.goal}"></label><label class="f"><span>Monthly net goal ($)</span><input id="p-mgoal" type="number" min="1" value="${S.monthlyGoal}"></label>
+    <label class="f"><span>Streaming hours per week</span><input id="p-hours" type="number" min="0.5" max="168" step="0.5" value="${S.weeklyHours}"></label><label class="f"><span>USD per reward diamond</span><input id="p-rate" type="number" min="0.00001" step="0.00001" value="${S.diamondRate}"></label></div>
+    <div class="btn-row">${btn('save-params','Save targets','primary')}<span class="fine">Required rate: ${usd(requiredRate())}/h · Annual at weekly goal: ${usd0(S.goal*52)} · 1,000 diamonds ≈ ${usd(1000*S.diamondRate)}</span></div></section>`;
+  return h;
+}
+
+/* ----------------------------- HISTORY ----------------------------- */
+let imp=null;
+const MAP_FIELDS=[['start','Start date/time *'],['end','End date/time'],['duration','Duration'],['diamonds','Reward diamonds'],['payout','Verified payout (USD)'],['estUsd','TikTok estimated earnings (USD)'],['peak','Peak viewers'],['views','Total views'],['likes','Likes'],['title','Title']];
+const GUESS={start:/^(date|start|start.?time|live.?start|date.?time|begin|started)/i,end:/^(end|end.?time|ended)/i,duration:/(duration|length|live.?time|minutes|hours)/i,diamonds:/diamond/i,payout:/(payout|paid|withdraw)/i,estUsd:/(estimated.*(earn|revenue|reward)|earnings|revenue|usd)/i,peak:/(peak|max.*view|concurrent)/i,views:/^(views?|total.?views|viewers)$/i,likes:/like/i,title:/(title|name)/i};
+function parseCSV(text){
+  text=text.replace(/^﻿/,'');const first=text.split(/\r?\n/)[0]||'';const delim=[',',';','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c;continue}
+    if(c==='"')q=true;else if(c===delim){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()!==''))rows.push(row);row=[]}else f+=c}
+  row.push(f);if(row.some(x=>x.trim()!==''))rows.push(row);return rows;
+}
+function parseDate(v){if(v==null)return NaN;const s=String(v).trim();if(!s)return NaN;if(/^\d{12,13}$/.test(s))return +s;if(/^\d{9,10}$/.test(s))return +s*1000;let t=Date.parse(s);if(!Number.isFinite(t))t=Date.parse(s.replace(' ','T'));return t}
+function parseDurH(v,unit){if(v==null)return null;const s=String(v).trim().toLowerCase();if(!s)return null;
+  let m=s.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);if(m)return +m[1]+ +m[2]/60+(m[3]?+m[3]/3600:0);
+  if(/[hms]/.test(s)&&/\d/.test(s)){const g=k=>{const x=s.match(new RegExp('(\\d+(?:\\.\\d+)?)\\s*'+k));return x?+x[1]:0};const hh=g('h'),mm=g('m(?!s)'),ss=g('s');const t=hh+mm/60+ss/3600;return t>0?t:NaN}
+  const n=pnum(s);if(n===null)return null;if(Number.isNaN(n))return NaN;return unit==='hours'?n:unit==='seconds'?n/3600:n/60}
+function loadImportTable(name,headers,rows){
+  const map={};for(const [k] of MAP_FIELDS){const i=headers.findIndex(hd=>GUESS[k].test(String(hd).trim()));map[k]=i>=0&&!Object.values(map).includes(i)?String(i):''}
+  const dh=map.duration!==''?String(headers[+map.duration]).toLowerCase():'';
+  imp={name,headers,rows,map,durUnit:/hour/.test(dh)?'hours':/sec/.test(dh)?'seconds':'minutes'};render();
+}
+function importRows(){
+  if(!imp)return [];const g=(row,k)=>imp.map[k]===''?null:row[+imp.map[k]];const out=[];const taken=[];
+  for(const row of imp.rows){
+    const o={ok:true,why:''};const st=parseDate(g(row,'start'));
+    if(!Number.isFinite(st)){out.push({...o,ok:false,why:'Missing or unreadable start date'});continue}
+    if(st>Date.now()+DAY||st<Date.parse('2016-01-01')){out.push({...o,ok:false,why:'Start date out of range'});continue}
+    let en=parseDate(g(row,'end'));const dh=parseDurH(g(row,'duration'),imp.durUnit);
+    if(Number.isNaN(dh)){out.push({...o,ok:false,why:'Unreadable duration'});continue}
+    if(!Number.isFinite(en))en=dh!=null?st+dh*HOUR:st;
+    if(en<st||en-st>24*HOUR){out.push({...o,ok:false,why:'Duration negative or over 24h'});continue}
+    const nums={};let bad='';for(const k of ['diamonds','payout','estUsd','peak','views','likes']){const v=pnum(g(row,k));if(Number.isNaN(v)||(v!==null&&v<0)){bad=k;break}nums[k]=v}
+    if(bad){out.push({...o,ok:false,why:'Invalid '+bad});continue}
+    const dup=S.history.some(r=>Math.abs(r.start-st)<10*MIN)||taken.some(t=>Math.abs(t-st)<10*MIN);
+    taken.push(st);
+    out.push({...o,dup,st,en,...nums,title:String(g(row,'title')??'').slice(0,200),noDur:en===st});
+  }
+  return out;
+}
+function pageHistory(){
+  const ln=legacyNet();
+  let h=`<section class="card"><div class="card-head"><div><div class="eyebrow">TikTok LIVE Center · official screenshot</div><h2 style="margin:6px 0 0;font:600 26px var(--serif)">60-day baseline</h2><div class="fine">Oct 5 – Dec 3, 2026 · aggregate · UTC</div></div>${badge('historical')}</div>
+   <div class="grid g-4">${kpi('Estimated net',usd(ln),{b:badge('estimated'),sub:`${num(LEGACY.diamonds)} reward diamonds × $${S.diamondRate}`})}${kpi('Estimated net / hour',usd(legacyRate()),{sub:'10h 59m total LIVE time'})}${kpi('Views',num(LEGACY.views),{sub:'Rounded reported total'})}${kpi('Likes',num(LEGACY.likes),{sub:'Rounded reported total'})}</div>
+   <p class="fine">This aggregate is kept separate from recorded and imported sessions and is never added to totals, so nothing is double-counted.</p></section>`;
+  const groups=[['Traffic source',[['LIVE recommendations',92],['Following feed',4],['Other',2],['Share',0],['Posts',0]]],['Audience geography',[['United States',35],['Spain',9],['Mexico',7],['Colombia',7],['Other',42]]],['Age',[['13–17',3],['18–24',46],['25–34',37],['35–44',6],['45–54',3],['55+',5]]],['Gender',[['Male',80],['Female',20]]]];
+  h+=`<div class="grid g-4 mt">${groups.map(([n,rows])=>`<section class="card audience"><div class="card-head"><h3>${n}</h3></div>${rows.map(([l,v])=>`<div class="row"><span>${l}</span><div class="hbar"><i style="width:${v}%"></i></div><b>${v}%</b></div>`).join('')}</section>`).join('')}</div>`;
+  h+=`<div class="grid g-2 mt"><section class="card"><div class="card-head"><h3>Strategic readout</h3></div><p class="muted" style="margin-top:0">92% of traffic came from LIVE recommendations, so being discovered in the LIVE feed matters most. Test consistency, titles and the first minutes of engagement before paying for promotion.</p><p class="muted">83% of viewers are 18–34 and 35% are in the US. Bilingual formats and earlier start windows are worth testing.</p><p class="fine">Shares are rounded and describe audience proportions, not unique viewers.</p></section>
+   <section class="card"><div class="card-head"><h3>Creator-reported history</h3>${badge('reported')}</div><div class="kv"><span>Two-year TikTok earnings</span><b>≈ ${usd0(REPORTED.lifetime)}</b></div><div class="kv"><span>Best month</span><b>≈ ${usd0(REPORTED.bestMonth)}</b></div><div class="kv"><span>Best week (gross)</span><b>≈ ${usd0(REPORTED.bestWeek)}</b></div><div class="kv"><span>Typical concurrent viewers</span><b>100–300</b></div><p class="fine">For context only. Not verified, so excluded from every total.</p></section></div>`;
+  // import
+  h+=`<div class="section-title"><h2>Import historical data</h2><span>CSV or JSON from your TikTok data archive, a spreadsheet, or a JARVIS backup</span></div>
+   <section class="card"><div class="form"><label class="f"><span>Choose a .csv or .json file</span><input type="file" id="import-input" accept=".csv,.json,.txt,text/csv,application/json"></label>
+   <p class="fine" style="margin:0;align-self:end">Nothing is imported until you review the preview. Rows that fall within 10 minutes of an existing session are treated as duplicates and skipped. Missing fields stay empty and are never filled in with guesses.</p></div>`;
+  if(imp){
+    const rows=importRows(),ok=rows.filter(r=>r.ok&&!r.dup),dup=rows.filter(r=>r.ok&&r.dup),bad=rows.filter(r=>!r.ok);
+    h+=`<div class="mt"><div class="card-head"><h3>Map columns · ${esc(imp.name)}</h3><span class="hint">${imp.rows.length} rows</span></div>
+     <div class="form" style="grid-template-columns:repeat(4,minmax(0,1fr))">${MAP_FIELDS.map(([k,l])=>`<label class="f"><span>${l}</span><select data-map="${k}"><option value="">— not in file —</option>${imp.headers.map((hd,i)=>`<option value="${i}" ${imp.map[k]===String(i)?'selected':''}>${esc(hd||'Column '+(i+1))}</option>`).join('')}</select></label>`).join('')}
+     <label class="f"><span>Duration unit (plain numbers)</span><select data-map="durUnit">${['minutes','hours','seconds'].map(u=>`<option ${imp.durUnit===u?'selected':''}>${u}</option>`).join('')}</select></label></div>
+     <div class="grid g-3 mt">${kpi('Ready to import',num(ok.length),{b:'<span class="badge b-ver">valid</span>'})}${kpi('Duplicates skipped',num(dup.length),{})}${kpi('Invalid rows',num(bad.length),{sub:bad.length?esc([...new Set(bad.map(r=>r.why))].slice(0,3).join(' · ')):''})}</div>
+     <div class="scroll mt"><table><thead><tr><th>Status</th><th>Start</th><th class="num">Duration</th><th class="num">Diamonds</th><th class="num">Payout</th><th class="num">TikTok est.</th><th class="num">Peak</th></tr></thead><tbody>
+     ${rows.slice(0,10).map(r=>`<tr><td>${!r.ok?`<span class="badge b-pend">${esc(r.why)}</span>`:r.dup?'<span class="badge b-rep">Duplicate</span>':'<span class="badge b-ver">OK</span>'}</td><td>${r.ok?fmtDT(r.st):'—'}</td><td class="num">${r.ok?(r.noDur?'<span class="warn">none</span>':fmtDur((r.en-r.st)/HOUR)):'—'}</td><td class="num">${r.ok?num(r.diamonds):'—'}</td><td class="num">${r.ok?usd(r.payout):'—'}</td><td class="num">${r.ok?usd(r.estUsd):'—'}</td><td class="num">${r.ok?num(r.peak):'—'}</td></tr>`).join('')}</tbody></table></div>
+     ${rows.length>10?`<p class="fine">Showing the first 10 of ${rows.length} rows.</p>`:''}
+     ${ok.some(r=>r.noDur)?'<p class="fine warn">Some rows have no duration. They will be imported but left out of per-hour metrics.</p>':''}
+     <div class="btn-row">${btn('import-commit',`Import ${ok.length} session${ok.length===1?'':'s'}`,'primary',ok.length?'':'disabled')}${btn('import-cancel','Cancel')}</div></div>`;
+  }
+  const srcs={};S.history.filter(r=>r.source==='import').forEach(r=>{const k=r.importFile||'Unknown file';(srcs[k]??=[]).push(r)});
+  h+=`</section><section class="card mt"><div class="card-head"><h3>Data sources</h3></div>
+   <div class="kv"><span>Recorded live via TikFinity</span><b>${S.history.filter(r=>r.source==='live'||r.source==='auto'||r.source==='manual').length} sessions</b></div>
+   <div class="kv"><span>Added by hand</span><b>${S.history.filter(r=>r.source==='manual-entry').length} sessions</b></div>
+   ${Object.entries(srcs).map(([f,a])=>`<div class="kv"><span>Imported · ${esc(f)} <span class="fine">(${fmtDay(Math.min(...a.map(r=>r.start)))} – ${fmtDay(Math.max(...a.map(r=>r.start)))})</span></span><b>${a.length} sessions ${btn('del-source','Remove','danger sm',`data-src="${esc(f)}"`)}</b></div>`).join('')}
+   ${S.history.some(r=>r.source==='demo')?`<div class="kv"><span>Demo</span><b>${S.history.filter(r=>r.source==='demo').length} sessions</b></div>`:''}</section>`;
+  return h;
+}
+async function readImport(file){
+  if(!file)return;const text=await file.text();
+  if(/\.json$/i.test(file.name)||/^\s*[\[{]/.test(text)){
+    let x;try{x=JSON.parse(text)}catch{return toast('That JSON file could not be read.')}
+    if(x&&Array.isArray(x.history))return restoreBackup(x,file.name);
+    const arr=Array.isArray(x)?x:Array.isArray(x?.data)?x.data:Array.isArray(x?.sessions)?x.sessions:null;
+    if(!arr||!arr.length||typeof arr[0]!=='object')return toast('No list of session records found in this JSON file.');
+    const headers=[...new Set(arr.flatMap(o=>Object.keys(o||{})))];
+    return loadImportTable(file.name,headers,arr.map(o=>headers.map(k=>o?.[k]==null?'':typeof o[k]==='object'?JSON.stringify(o[k]):String(o[k]))));
+  }
+  const rows=parseCSV(text);if(rows.length<2)return toast('The CSV needs a header row and at least one data row.');
+  loadImportTable(file.name,rows[0],rows.slice(1));
+}
+function commitImport(){
+  const ok=importRows().filter(r=>r.ok&&!r.dup);if(!ok.length)return;
+  for(const r of ok)S.history.push(normSession({id:uniqueId(),start:r.st,end:r.en,source:'import',importFile:imp.name,diamonds:r.diamonds,payout:r.payout,estUsd:r.estUsd,peak:r.peak,views:r.views,likes:r.likes,title:r.title}));
+  const n=ok.length;imp=null;save();render();toast(`Imported ${n} session${n===1?'':'s'}.`);
+}
+
+/* ----------------------------- SETTINGS ----------------------------- */
+function pageSettings(){
+  const cal=calibrationSuggestion(),bytes=(()=>{try{return (localStorage.getItem(KEY)||'').length*2}catch{return 0}})();
+  return cloudCard()+`<div class="grid g-2">
+   <section class="card"><div class="card-head"><h3>TikFinity connection</h3></div>
+    <label class="f"><span>WebSocket address</span><input data-setting="wsUrl" data-k="s-ws" value="${esc(S.settings.wsUrl)}"></label>
+    <label class="check"><input type="checkbox" data-setting="autoConnect" ${S.settings.autoConnect?'checked':''}><span><b>This computer streams — connect to TikFinity when the page opens</b><br>Keeps retrying (up to every 30s) until TikFinity is running. <b>Untick this on computers that only watch</b> (no TikFinity).</span></label>
+    <label class="check"><input type="checkbox" data-setting="autoStart" ${S.settings.autoStart?'checked':''}><span><b>Start a session automatically when LIVE events arrive</b><br>Gifts, chats, likes or viewer counts mean you are actually LIVE. A connection alone never starts a session.</span></label>
+    <label class="f"><span>Auto-end an auto-started session after this many minutes without events (0 = never)</span><input type="number" min="0" max="240" data-setting="idleEndMin" data-k="s-idle" value="${S.settings.idleEndMin}"></label>
+    <p class="fine">The session end time is set to the last event received, so a forgotten session does not inflate your hours.</p></section>
+   <section class="card"><div class="card-head"><h3>Earnings calibration</h3></div>
+    <label class="f"><span>USD per official reward diamond</span><input type="number" min="0.00001" step="0.00001" id="c-dr" value="${S.diamondRate}"></label>
+    <p class="fine">Provisional $0.005 (1,000 diamonds ≈ ${usd(1000*S.diamondRate)}). Adjust once you compare against real payouts.</p>
+    <label class="f mt"><span>Optional: USD net per TikFinity gift coin (live estimate)</span><input type="number" min="0.000001" step="0.000001" id="c-lr" value="${S.liveRate??''}" placeholder="Uncalibrated"></label>
+    <p class="fine">Gift coins are not reward diamonds. Leave this blank until you've compared fully captured sessions with real payouts. It only powers the in-stream estimate and never overrides diamonds or payouts.${cal?`<br><b class="goldt">Suggestion: $${cal.rate.toFixed(6)} per coin</b>, based on ${cal.n} session${cal.n>1?'s':''} with both a payout and captured gift coins.`:''}</p>
+    <div class="btn-row">${btn('save-rates','Save rates','primary')}${cal?btn('apply-cal','Use suggestion','sm'):''}</div></section>
+   <section class="card"><div class="card-head"><h3>Privacy & retention</h3></div>
+    <label class="f"><span>Anonymize supporter names and delete raw event logs for sessions older than (days, 0 = keep)</span><input type="number" min="0" max="3650" data-setting="retentionDays" data-k="s-ret" value="${S.settings.retentionDays}"></label>
+    <p class="fine">Anonymized names become stable codes such as “Supporter-a1b2c3”, so returning-supporter stats keep working. Chat text is never stored.</p></section>
+   <section class="card"><div class="card-head"><h3>Backup & data</h3></div>
+    <div class="kv"><span>Sessions stored</span><b>${S.history.length}${S.active?' + 1 live':''}</b></div><div class="kv"><span>Browser storage used</span><b>${(bytes/1048576).toFixed(2)} MB of ~5 MB</b></div>
+    <div class="btn-row">${btn('export','Export JSON backup','primary')}${btn('export-csv','Export sessions CSV')}</div>
+    <label class="f mt"><span>Restore or merge a JARVIS backup (.json, V3 or V4)</span><input type="file" id="restore-input" accept=".json,application/json"></label>
+    <div class="btn-row">${S.demo?btn('clear-demo','Clear demo data','danger'):btn('demo','Load demo data','',S.history.length||S.active?'disabled title="Only available when there are no records"':'')}${btn('clear-all','Delete all records','danger')}</div></section></div>
+   <section class="card mt"><div class="card-head"><h3>Error log</h3>${S.errors.length?btn('clear-errors','Clear','sm ghost'):''}</div>
+    ${S.errors.length?`<div class="list">${S.errors.slice().reverse().slice(0,30).map(e=>`<div class="li"><small>${fmtDT(e.time)}</small><span class="grow">${esc(e.msg)}</span>${e.count>1?`<small>×${e.count}</small>`:''}</div>`).join('')}</div>`:'<div class="empty">No errors logged.</div>'}</section>`;
+}
+function cloudCard(){
+  const c=cloudCfg(),st={off:'Not set up',signedout:'Signed out',syncing:'Syncing…',ok:'Synced',error:'Error'}[cloudStatus]||cloudStatus;let body;
+  if(!c.url||!c.key)body=`<p class="muted" style="margin-top:0">See every LIVE from any computer in real time. Create the free Supabase project (CLOUD-SETUP.md), then paste its Project URL and publishable key here — or write them into the file once so everyone gets them automatically.</p>
+    ${cloudMsg?`<p class="warn">${esc(cloudMsg)}</p>`:''}<div class="form"><label class="f"><span>Supabase Project URL</span><input id="cl-url" placeholder="https://xxxxxxxx.supabase.co"></label><label class="f"><span>Publishable (anon) key</span><input id="cl-key" placeholder="sb_publishable_… or eyJ…"></label></div>
+    <div class="btn-row">${btn('cloud-save','Save & connect','primary')}</div>`;
+  else if(!cloudUser)body=`<p class="muted" style="margin-top:0">Sign in with the account that was created for you in Supabase.</p>${cloudMsg?`<p class="warn">${esc(cloudMsg)}</p>`:''}
+    <div class="form"><label class="f"><span>Email</span><input id="cl-email" type="email" autocomplete="username"></label><label class="f"><span>Password</span><input id="cl-pass" type="password" autocomplete="current-password"></label></div>
+    <div class="btn-row">${btn('cloud-signin','Sign in','primary',sb?'':'disabled')}${c.fixed?'':btn('cloud-reset','Use a different project','ghost sm')}</div>`;
+  else body=`<div class="kv"><span>Signed in as</span><b>${esc(cloudUser.email||'')}</b></div><div class="kv"><span>Status</span><b class="${cloudStatus==='error'?'down':cloudStatus==='ok'?'up':''}">${st}</b></div>
+    <div class="kv"><span>Last sync</span><b>${cloudLast?ago(cloudLast):'—'}</b></div><div class="kv"><span>Live updates</span><b>${cloudRT==='SUBSCRIBED'?'Instant':'Checking every minute'}</b></div>
+    ${cloudMsg?`<p class="warn">${esc(cloudMsg)}</p>`:''}<div class="btn-row">${btn('cloud-sync','Sync now','sm')}${btn('cloud-signout','Sign out','ghost sm')}</div>`;
+  return `<section class="card" style="margin-bottom:14px"><div class="card-head"><h3>Cloud sync · Supabase</h3>${cloudPill()}</div>${body}
+   <p class="fine">Sessions, goals, expenses and experiments are shared by everyone signed in to the same project. Passwords are handled by Supabase and never stored by this page. Chat text is never uploaded.</p></section>`;
+}
+function download(name,text,type){const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+function restoreBackup(x,name){
+  if(!Array.isArray(x.history)||!x.history.every(r=>r&&isNum(r.id)&&isNum(r.start)))return toast('This backup is not valid — sessions are missing ids or start times.');
+  const replace=confirm(`Backup “${name}” contains ${x.history.length} sessions.\n\nOK = REPLACE everything currently stored with this backup.\nCancel = MERGE: add only sessions that are not already here.`);
+  if(replace){if(S.active&&!confirm('A session is currently recording and will be discarded. Continue?'))return;applyState(x);S.active=null;seenSet.clear();save();render();toast('Backup restored.');return}
+  let added=0;for(const r of x.history){if(S.history.some(h=>h.id===r.id||Math.abs(h.start-r.start)<10*MIN))continue;const s=normSession({...r});if(s.end===null)s.end=s.start;S.history.push(s);added++}
+  for(const k of ['expenses','withdrawals','experiments'])if(Array.isArray(x[k]))for(const e of x[k])if(e&&!S[k].some(y=>y.id===e.id))S[k].push(e);
+  save();render();toast(`Merged ${added} new session${added===1?'':'s'}.`);
+}
+function exportCSV(){
+  const cols=['start','end','hours','source','format','setup','genre','test','title','peak','gift_coins','gifts','unique_gifters','chats','likes','follows','shares','reward_diamonds','verified_payout_usd','net_usd','net_source'];
+  const q=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const lines=[cols.join(',')].concat([...S.history].sort((a,b)=>a.start-b.start).map(r=>[new Date(r.start).toISOString(),new Date(r.end).toISOString(),duration(r).toFixed(3),r.source,r.format,r.setup,r.genre,r.test,r.title,r.peak,r.coins,r.gifts,new Set([...r.gifters,...Object.keys(r.giftTotals)]).size,r.chats,r.likes,r.follows,r.shares,r.diamonds,r.payout,net(r)?.toFixed(2),srcOf(r)].map(q).join(',')));
+  download('spartan-sessions.csv',lines.join('\n'),'text/csv');
+}
+function loadDemo(){
+  if(S.history.length||S.active)return toast('Export and clear your records first — demo only loads into an empty archive.');
+  disconnect();S.demo=true;const base=sow(Date.now())-5*7*DAY;const names=['luna_beats','carlos.mx','reggaeton_queen','javi_bcn','dani_co','marta.sv','pepe_tx','sofi.music'];
+  const plan=[[1,19,1.5,'Red LEDs','Latin music reactions'],[3,21,2,'Ring light','Song requests'],[5,20,2,'Red LEDs','Latin music reactions'],[6,22,1,'Ring light','Song requests']];
+  let k=0;for(let w=0;w<5;w++)for(const [wd,hr,dur,setup,format] of plan){if(k>=18)break;const st=base+w*7*DAY+(wd-1)*DAY+hr*HOUR,en=st+dur*HOUR;const seed=(k*37)%11;
+    const dia=Math.round((setup==='Red LEDs'?14000:9000)*dur*(0.7+seed/18));const gt={};names.slice(0,3+seed%5).forEach((n,i)=>gt[n]=Math.round(dia*0.9/(i+1.6)));const coins=sum(Object.values(gt));
+    const mins={};for(let m=0;m<dur*60;m++)mins[m]={c:m%7===0?Math.round(coins/(dur*60/7)):0,g:m%7===0?2:0,ch:4+(m*seed)%9,l:30+m%40};
+    S.history.push(normSession({id:k+1,start:st,end:en,source:'demo',format,setup,genre:k%3?'Reggaeton':'Regional Mexican',test:k%2?'Earlier start':'Baseline / no change',title:'',diamonds:k%4===3?null:dia,payout:null,peak:120+seed*22,viewers:0,coins,gifts:Math.round(coins/90),chats:Math.round(dur*60*7),likes:Math.round(dur*9000),follows:20+seed*4,shares:5+seed,gifters:Object.keys(gt),giftTotals:gt,minutes:mins,samples:Array.from({length:Math.round(dur*12)},(_,i)=>({time:st+i*5*MIN,n:90+seed*15+((i*13)%40)}))}));k++}
+  S.demo=true;page='command';save();render();
+}
+
+/* =====================================================================
+   EVENTS
+   ===================================================================== */
+function act(a,ds){
+  switch(a){
+    case 'range':S.ui.range=ds.range;saveSoon();render();break;
+    case 'connect':connect();break;
+    case 'disconnect':disconnect();break;
+    case 'start':startSession('manual');break;
+    case 'finish':if(confirm('End and save this session now?'))finishSession('manual');break;
+    case 'mark':{const t=(drafts.moment||'').trim();if(!t||!S.active)return;S.active.marks.push({time:Date.now(),text:t.slice(0,180)});addFeed('MARK',t.slice(0,180));drafts.moment='';save();render();break}
+    case 'open-session':openSession(+ds.id);break;
+    case 'new-session':openSession(null,true);break;
+    case 'close-modal':$('#modal').close();break;
+    case 'save-session':saveModalSession();break;
+    case 'delete-session':{const r=modalSession;if(r&&confirm(`Permanently delete the session from ${fmtDT(r.start)}? This cannot be undone (unless you have a backup).`)){S.history=S.history.filter(x=>x.id!==r.id);S.pendingDeletes.push(r.id);save();$('#modal').close();render();cloudPush(true);toast('Session deleted.')}break}
+    case 'export-session':{const r=modalSession;if(r)download(`session-${new Date(r.start).toISOString().slice(0,10)}.json`,JSON.stringify(r,null,2),'application/json');break}
+    case 'new-exp':S.experiments.unshift({id:Date.now(),name:'New experiment',hypothesis:'',variable:'setup',metric:'rate',a:'',b:'',from:new Date().toISOString().slice(0,10),to:'',status:'running',conclusion:''});save();render();break;
+    case 'del-exp':if(confirm('Delete this experiment? Sessions are not affected.')){S.experiments=S.experiments.filter(x=>x.id!==+ds.id);save();render()}break;
+    case 'add-expense':S.expenses.push({id:Date.now(),name:'TikFinity Pro',amount:'',cadence:'monthly',date:new Date().toISOString().slice(0,10)});save();render();break;
+    case 'del-expense':S.expenses=S.expenses.filter(x=>x.id!==+ds.id);save();render();break;
+    case 'add-withdrawal':S.withdrawals.push({id:Date.now(),date:new Date().toISOString().slice(0,10),amount:'',note:''});save();render();break;
+    case 'del-withdrawal':S.withdrawals=S.withdrawals.filter(x=>x.id!==+ds.id);save();render();break;
+    case 'save-params':{const g=+$('#p-goal').value,mg=+$('#p-mgoal').value,h=+$('#p-hours').value,r=+$('#p-rate').value;if(!(g>0&&mg>0&&h>0&&h<=168&&r>0))return toast('Enter positive values (hours ≤ 168).');S.goal=g;S.monthlyGoal=mg;S.weeklyHours=h;S.diamondRate=r;save();render();toast('Targets saved.');break}
+    case 'save-rates':{const d=+$('#c-dr').value,l=$('#c-lr').value.trim();if(!(d>0)||(l&&!(+l>0)))return toast('Enter positive rates, or leave the live calibration blank.');S.diamondRate=d;S.liveRate=l?+l:null;save();render();toast('Rates saved.');break}
+    case 'apply-cal':{const c=calibrationSuggestion();if(c){S.liveRate=+c.rate.toFixed(6);save();render();toast('Live calibration applied.')}break}
+    case 'import-commit':commitImport();break;
+    case 'import-cancel':imp=null;render();break;
+    case 'del-source':{const f=ds.src;const n=S.history.filter(r=>r.source==='import'&&(r.importFile||'Unknown file')===f).length;if(confirm(`Remove ${n} imported sessions from “${f}”?`)){const gone=S.history.filter(r=>r.source==='import'&&(r.importFile||'Unknown file')===f);S.pendingDeletes.push(...gone.map(r=>r.id));S.history=S.history.filter(r=>!gone.includes(r));save();render();cloudPush(true)}break}
+    case 'anonymize':if(confirm('Replace every supporter name in all sessions with an anonymous code? This cannot be undone.')){S.history.forEach(anonymizeSession);if(S.active)anonymizeSession(S.active);save();render();toast('Supporter names anonymized.')}break;
+    case 'export':download(`spartan-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(snapshot(),null,2),'application/json');break;
+    case 'export-csv':exportCSV();break;
+    case 'demo':loadDemo();break;
+    case 'clear-demo':S.history=S.history.filter(r=>r.source!=='demo');S.demo=false;save();render();toast('Demo data cleared.');if(cloudUser)cloudStart();break;
+    case 'clear-all':if(confirm(cloudUser?'Clear all records from THIS BROWSER only? The cloud copy is kept and will download again. (To remove a session everywhere, delete it from its Details window.)':'Delete ALL sessions, experiments, expenses and withdrawals from this browser? Export a backup first — this cannot be undone.')){if(cloudUser){S.history=[];S.demo=false;lastPushed.clear();save();render();cloudStart();break}disconnect();Object.assign(S,{history:[],active:null,demo:false,expenses:[],withdrawals:[],experiments:[]});feed=[];save();render()}break;
+    case 'clear-errors':S.errors=[];save();render();break;
+    case 'cloud-save':{const u=($('#cl-url')?.value||'').trim().replace(/\/+$/,''),k=($('#cl-key')?.value||'').trim();if(!/^https:\/\/[^\s/]+$/.test(u)||k.length<20)return toast('Paste the Project URL (https://….supabase.co) and the publishable key.');S.settings.cloudUrl=u;S.settings.cloudKey=k;save();cloudInit();render();break}
+    case 'cloud-reset':cloudSignOut().then(()=>{S.settings.cloudUrl='';S.settings.cloudKey='';save();cloudInit();render()});break;
+    case 'cloud-signin':cloudSignIn();break;
+    case 'cloud-signout':cloudSignOut();break;
+    case 'cloud-sync':cloudStart();break;
+  }
+}
+document.addEventListener('click',e=>{
+  const n=e.target.closest('[data-nav]');if(n){page=n.dataset.nav;S.ui.page=page;saveSoon();if($('#modal').open)$('#modal').close();render();window.scrollTo(0,0);return}
+  const a=e.target.closest('[data-act]');if(a&&!a.disabled)act(a.dataset.act,a.dataset);
+});
+const later=()=>setTimeout(render,0);
+document.addEventListener('change',e=>{
+  const t=e.target,ds=t.dataset;
+  if(t.id==='range-from'||t.id==='range-to'){S.ui[t.id==='range-from'?'from':'to']=t.value;saveSoon();render();return}
+  if(t.id==='import-input'){readImport(t.files[0]);return}
+  if(t.id==='restore-input'){const f=t.files[0];if(f)f.text().then(txt=>{try{restoreBackup(JSON.parse(txt),f.name)}catch{toast('That file is not a valid JSON backup.')}});return}
+  if(ds.sid){const r=S.history.find(x=>x.id===+ds.sid);const v=pnum(t.value);if(!r)return;if(Number.isNaN(v)||(v!==null&&v<0)){toast('Enter a non-negative number.');t.value=r[ds.field]??'';return}r[ds.field]=v;touch(r);save();later();return}
+  if(ds.plan){S.plan[ds.plan]=t.value;save();return}
+  if(ds.sess&&S.active){S.active[ds.sess]=t.value;save();return}
+  if(ds.exp){const x=S.experiments.find(y=>y.id===+ds.exp);if(x){x[ds.field]=t.value;save();later()}return}
+  if(ds.expense){const x=S.expenses.find(y=>y.id===+ds.expense);if(x){x[ds.field]=t.value;save();later()}return}
+  if(ds.wd){const x=S.withdrawals.find(y=>y.id===+ds.wd);if(x){x[ds.field]=t.value;save();later()}return}
+  if(ds.map&&imp){if(ds.map==='durUnit')imp.durUnit=t.value;else imp.map[ds.map]=t.value;render();return}
+  if(ds.setting){const k=ds.setting;if(t.type==='checkbox')S.settings[k]=t.checked;else if(t.type==='number'){const v=Math.max(0,+t.value||0);S.settings[k]=v}else S.settings[k]=t.value.trim()||DEFAULT_SETTINGS[k];
+    if(k==='retentionDays')applyRetention();save();if(k==='wsUrl'&&ws){disconnect();connect()}
+    if(k==='autoConnect'){if(t.checked){if(!S.demo)connect()}else disconnect()}
+    later();return}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.draft)drafts[t.dataset.draft]=t.value});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='moment'){e.preventDefault();act('mark',{})}else if(e.target.id==='cl-pass'){e.preventDefault();cloudSignIn()}});
+// tooltip
+const tip=$('#tip');
+document.addEventListener('mouseover',e=>{const t=e.target.closest?.('[data-tip]');if(t&&t.dataset.tip){tip.textContent=t.dataset.tip;tip.hidden=false}else tip.hidden=true});
+document.addEventListener('mousemove',e=>{if(tip.hidden)return;const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,e.clientX+14))+'px';tip.style.top=(e.clientY-h-12<8?e.clientY+18:e.clientY-h-12)+'px'});
+document.addEventListener('scroll',()=>tip.hidden=true,true);
+
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+applyRetention();
+function tick(){$('#clock').textContent=new Date().toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'});$$('[data-elapsed]').forEach(el=>{const s=+el.dataset.elapsed;if(s)el.textContent=fmtClock(Date.now()-s)})}
+tick();setInterval(tick,1000);
+setInterval(()=>{if(page==='live'||(page==='command'&&(S.active||remoteLiveNow())))softRender()},5000);
+cloudInit();
+render();
+if(S.settings.autoConnect&&!S.demo)connect();
+window.__jarvis={receive:raw=>receive(typeof raw==='string'?raw:JSON.stringify(raw))};   // diagnostics hook for testing event handling
+})();
+</script>
+</body>
+</html>
