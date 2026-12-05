@@ -257,7 +257,38 @@ details summary{cursor:pointer;color:var(--text2);font-size:13px}
 .card:hover,.kpi:hover,.rec:hover,.exp:hover{transform:translateY(-2px);border-color:#d6b26a44;box-shadow:inset 0 1px 0 #ffffff0a,0 16px 36px #00000059,0 0 0 1px #d6b26a1a}
 tbody tr:hover td{background:#d6b26a0d}
 .bar-col:hover .bar{filter:brightness(1.35);box-shadow:0 0 0 1px var(--gold2)}
-@media (max-width:900px){.nav button:hover{padding-left:10px}.nav button:not(.on):hover:before{display:none}}
+/* ---------- futuristic HUD layer (design only) ---------- */
+:root{--r:4px;--hud:#d6b26a55}
+*{scrollbar-width:thin;scrollbar-color:#2a384c transparent}
+body{background:radial-gradient(1200px 600px at 12% -10%,#d6b26a10,transparent 60%),radial-gradient(900px 500px at 100% 0,#5b9cf50a,transparent 60%),linear-gradient(#ffffff05 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,#ffffff05 1px,transparent 1px) 0 0/44px 44px,var(--bg);background-attachment:fixed}
+.card,.kpi{--c:var(--hud);background:
+  linear-gradient(var(--c),var(--c)) left top/14px 1px no-repeat,linear-gradient(var(--c),var(--c)) left top/1px 14px no-repeat,
+  linear-gradient(var(--c),var(--c)) right top/14px 1px no-repeat,linear-gradient(var(--c),var(--c)) right top/1px 14px no-repeat,
+  linear-gradient(var(--c),var(--c)) left bottom/14px 1px no-repeat,linear-gradient(var(--c),var(--c)) left bottom/1px 14px no-repeat,
+  linear-gradient(var(--c),var(--c)) right bottom/14px 1px no-repeat,linear-gradient(var(--c),var(--c)) right bottom/1px 14px no-repeat,
+  linear-gradient(180deg,#111925f0,#0b1018f5)}
+.card:hover,.kpi:hover{--c:var(--gold)}
+.card h3,.kpi-label,th,.eyebrow,.section-title span,.badge,.pill,.tag,.conf,.side-foot{font-family:var(--mono)}
+.card h3,.kpi-label{letter-spacing:.14em}
+.section-title:before{content:'';width:18px;height:1px;background:var(--gold);align-self:center;box-shadow:0 0 8px var(--gold)}
+.topbar:after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,#d6b26a66 25%,#d6b26a66 75%,transparent);pointer-events:none}
+.side{border-right-color:#d6b26a1f}
+.nav button{border-radius:5px}
+.nav button.on{box-shadow:inset 0 0 0 1px #d6b26a26}
+.nav button.on:before{box-shadow:0 0 12px var(--gold)}
+.hero-num,.hero-mid,.elapsed{text-shadow:0 0 28px #d6b26a2e}
+.kpi-value{text-shadow:0 0 18px #ffffff12}
+.btn{border-radius:5px}.btn.sm{border-radius:4px}
+.chips{border-radius:6px}.chips button{border-radius:4px}
+input,select,textarea{border-radius:5px}
+th{border-bottom-color:#d6b26a33}
+.pill.ok i{box-shadow:0 0 0 3px #45cf9b25,0 0 10px var(--green)}
+.rec,.exp,.formula,.verdict,.banner,.toast,#tip{border-radius:5px}
+dialog{border-radius:8px}
+.credit{margin-top:8px;font-size:10.5px;line-height:1.5;color:var(--text3)}
+.credit b{color:var(--gold2);font-weight:600}
+
+@media (max-width:900px){body .topbar{position:relative}.nav button:hover{padding-left:10px}.nav button:not(.on):hover:before{display:none}}
 @media (prefers-reduced-motion:reduce){.btn:hover,.btn:active,.card:hover,.kpi:hover,.rec:hover,.exp:hover,.nav button:active,.chips button:active{transform:none}.nav button:hover{padding-left:12px}}
 
 @media (max-width:1250px){.g-5{grid-template-columns:repeat(3,minmax(0,1fr))}.g-4{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr 1fr}.hero>div:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
@@ -286,7 +317,7 @@ tbody tr:hover td{background:#d6b26a0d}
     </div>
     <div class="meander"></div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><div class="clock" id="clock"></div>AXIODOR · local command center</div>
+    <div class="side-foot"><div class="clock" id="clock"></div>AXIODOR · local command center<div class="credit">Designed by <b>@frenchguyy</b> (Lucian) &amp; <b>@alex</b></div></div>
   </aside>
   <div class="main">
     <header class="topbar" id="topbar"></header>
