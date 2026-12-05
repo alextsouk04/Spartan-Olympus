@@ -241,6 +241,25 @@ details summary{cursor:pointer;color:var(--text2);font-size:13px}
 @keyframes pulse{50%{opacity:.35}}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 
+/* ---------- hover & press feedback (design only) ---------- */
+.btn,.nav button,.chips button,.card,.kpi,.rec,.exp,.pill,tbody td,.bar{transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease,background .15s ease,color .15s ease,filter .15s ease}
+[data-act],[data-nav],summary,select,input[type=checkbox],input[type=file],label.check{cursor:pointer}
+.btn:hover{border-color:#d6b26a88;background:#1a2537;transform:translateY(-1px);box-shadow:0 6px 18px #00000066,0 0 0 1px #d6b26a33,0 0 14px #d6b26a22}
+.btn:active{transform:translateY(1px);box-shadow:0 1px 4px #00000066}
+.btn.primary:hover{box-shadow:0 6px 20px #00000066,0 0 18px #d6b26a66;filter:brightness(1.05)}
+.btn.danger:hover{border-color:#ef7a7faa;box-shadow:0 6px 18px #00000066,0 0 14px #ef7a7f33}
+.btn:disabled,.btn:disabled:hover{transform:none;box-shadow:none;filter:none}
+.nav button:hover{background:#d6b26a0f;color:var(--text);padding-left:16px}
+.nav button:not(.on):hover:before{content:'';position:absolute;left:-14px;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:#d6b26a88}
+.nav button:active{transform:scale(.98)}
+.chips button:hover{background:#ffffff0a}
+.chips button:active{transform:scale(.96)}
+.card:hover,.kpi:hover,.rec:hover,.exp:hover{transform:translateY(-2px);border-color:#d6b26a44;box-shadow:inset 0 1px 0 #ffffff0a,0 16px 36px #00000059,0 0 0 1px #d6b26a1a}
+tbody tr:hover td{background:#d6b26a0d}
+.bar-col:hover .bar{filter:brightness(1.35);box-shadow:0 0 0 1px var(--gold2)}
+@media (max-width:900px){.nav button:hover{padding-left:10px}.nav button:not(.on):hover:before{display:none}}
+@media (prefers-reduced-motion:reduce){.btn:hover,.btn:active,.card:hover,.kpi:hover,.rec:hover,.exp:hover,.nav button:active,.chips button:active{transform:none}.nav button:hover{padding-left:12px}}
+
 @media (max-width:1250px){.g-5{grid-template-columns:repeat(3,minmax(0,1fr))}.g-4{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr 1fr}.hero>div:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
 @media (max-width:900px){
   .app{grid-template-columns:1fr}
