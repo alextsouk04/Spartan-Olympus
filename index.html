@@ -1088,7 +1088,7 @@ function pageSessions(){
      <td class="num">${noTf&&!r.peak?'—':num(r.peak)}</td><td class="num">${noTf&&!r.coins?'—':num(r.coins)}</td>
      <td class="num"><input type="number" min="0" step="1" data-sid="${r.id}" data-field="diamonds" data-k="d-${r.id}" value="${r.diamonds??''}" placeholder="—"></td>
      <td class="num"><input type="number" min="0" step="0.01" data-sid="${r.id}" data-field="payout" data-k="p-${r.id}" value="${r.payout??''}" placeholder="—"></td>
-     <td class="num"><b>${n===null?'—':usd(n)}</b></td><td class="num">${rt===null?'—':usd(rt)}</td><td>${badge(srcOf(r)==='calibrated'?'pending':srcOf(r))}</td><td><button class="btn sm ghost" data-act="open-session" data-id="${r.id}">Details</button></td></tr>`}).join('')}
+     <td class="num"><b>${n===null?'—':usd(n)}</b></td><td class="num">${rt===null?'—':usd(rt)}</td><td>${badge(srcOf(r)==='calibrated'?'pending':srcOf(r))}</td><td style="white-space:nowrap"><button class="btn sm ghost" data-act="open-session" data-id="${r.id}">Details</button> <button class="btn sm danger" data-act="del-session-row" data-id="${r.id}" title="Delete this session">🗑</button></td></tr>`}).join('')}
    </tbody></table></div>`:'<div class="empty">No sessions in this range.</div>'}
    <p class="fine">Net = verified payout if entered, otherwise reward diamonds × $${S.diamondRate} (set in Settings), otherwise an imported TikTok USD estimate, otherwise gift coins × ${S.coinDiamond} diamond${S.coinDiamond===1?'':'s'} per coin (Settings). Typed or pasted diamonds always replace the coin estimate.</p></section>`;
   return h;
@@ -1592,6 +1592,7 @@ function act(a,ds){
     case 'lc-save':lcSave();break;
     case 'sh-metric':S.ui.shMetric=ds.m;saveSoon();render();break;
     case 'delete-session':{const r=modalSession;if(r&&confirm(`Permanently delete the session from ${fmtDT(r.start)}? This cannot be undone (unless you have a backup).`)){S.history=S.history.filter(x=>x.id!==r.id);S.pendingDeletes.push(r.id);save();$('#modal').close();render();cloudPush(true);toast('Session deleted.')}break}
+    case 'del-session-row':{const r=S.history.find(x=>x.id===+ds.id);if(r&&confirm(`Permanently delete the session from ${fmtDT(r.start)}${r.title?' (“'+r.title+'”)':''}?${r.marks.length?` Its ${r.marks.length} timestamp${r.marks.length===1?' is':'s are'} deleted too.`:''} This cannot be undone (unless you have a backup).`)){S.history=S.history.filter(x=>x.id!==r.id);S.pendingDeletes.push(r.id);save();render();cloudPush(true);toast('Session deleted.')}break}
     case 'export-session':{const r=modalSession;if(r)download(`session-${new Date(r.start).toISOString().slice(0,10)}.json`,JSON.stringify(r,null,2),'application/json');break}
     case 'new-exp':S.experiments.unshift({id:Date.now(),name:'New experiment',hypothesis:'',variable:'setup',metric:'rate',a:'',b:'',from:new Date().toISOString().slice(0,10),to:'',status:'running',conclusion:''});save();render();break;
     case 'del-exp':if(confirm('Delete this experiment? Sessions are not affected.')){S.experiments=S.experiments.filter(x=>x.id!==+ds.id);save();render()}break;
