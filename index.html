@@ -217,6 +217,13 @@ td input{padding:6px 8px;width:110px;text-align:right}
 .big-state{font:600 30px/1.1 var(--serif);margin-top:8px}
 .formula{margin-top:12px;padding:10px 12px;border-radius:9px;background:#0a0f17;border:1px solid var(--line);font-size:12px;color:var(--text2);line-height:1.6}
 .elapsed{font:600 42px/1 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin:10px 0}
+.ts-big{font-size:22px;padding:22px 30px;width:100%;max-width:460px;letter-spacing:.02em}
+.ts-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #1c263580;flex-wrap:wrap}
+.ts-row:last-child{border-bottom:0}
+.ts-num{font:700 13px var(--mono);color:var(--gold2);min-width:34px}
+.ts-at{font:600 21px/1.2 var(--sans);font-variant-numeric:tabular-nums}
+.ts-go{font-size:13px;margin-top:4px}
+.ts-back{display:flex;gap:4px;align-items:center}
 
 /* ---------- misc ---------- */
 .bars-list .row{display:grid;grid-template-columns:minmax(90px,1.1fr) 2fr 64px;gap:12px;align-items:center;margin:9px 0;font-size:13px}
@@ -804,6 +811,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
    ===================================================================== */
 const ICONS={
   command:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  timestamps:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 1.8M9.5 2.5h5M12 2.5V6M18.5 5.5l1.5 1.5"/>',
   live:'<circle cx="12" cy="12" r="2.6"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/>',
   sessions:'<path d="M4 6h16M4 12h16M4 18h10"/>',
   optimize:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
@@ -813,7 +821,7 @@ const ICONS={
   history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>',
   streams:'<path d="M6 3h12l4 6-10 12L2 9zM2 9h20M9 3l-1.5 6L12 21l4.5-12L15 3"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>'};
-const PAGES=[['command','Command','Your business at a glance'],['live','Live','Real-time session intelligence'],['sessions','Sessions','Every LIVE, recorded'],['streams','Stream History','Every LIVE, box by box: diamonds, views, followers and more'],['optimize','Optimize','What the data says about when and how to stream'],
+const PAGES=[['command','Command','Your business at a glance'],['timestamps','Timestamps','Mark moments during the LIVE, find them in the VOD'],['live','Live','Real-time session intelligence'],['sessions','Sessions','Every LIVE, recorded'],['streams','Stream History','Every LIVE, box by box: diamonds, views, followers and more'],['optimize','Optimize','What the data says about when and how to stream'],
   ['community','Community','Your supporters, respectfully measured'],['experiments','Experiments','Test one change at a time'],['finance','Finance','Net earnings, costs and forecasts'],['history','History & Import','Baseline, audience and data imports'],['settings','Settings','Connection, calibration, privacy and backups']];
 function navHTML(){return PAGES.map(([k,l])=>`<button data-nav="${k}" class="${page===k?'on':''}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${l}${k==='live'&&(S.active||remoteLiveNow())?'<span class="dot" title="LIVE now"></span>':''}</button>`).join('')}
 function topbarHTML(){
@@ -821,10 +829,10 @@ function topbarHTML(){
   const rec=S.settings.autoConnect||conn!=='offline',rl=!S.active&&remoteLiveNow();
   const sess=S.active?`<span class="pill live"><i></i>LIVE · <span data-elapsed="${S.active.start}">${fmtClock(Date.now()-S.active.start)}</span></span>${btn('finish','End session','danger sm')}`
     :rl?`<button class="pill live" data-nav="live" style="cursor:pointer"><i></i>LIVE on streaming PC · <span data-elapsed="${rl.start}">${fmtClock(Date.now()-rl.start)}</span></button>`
-    :`<span class="pill"><i></i>No session recording</span>${S.demo||!rec?'':btn('start','Start session','sm')}`;
+    :`<span class="pill"><i></i>No session recording</span>${S.demo||!rec?'':btn('start','🔴 Go LIVE now','sm')}`;
   return `<div><h1>${p[1]}</h1><div class="sub">${p[2]}</div></div><div class="right">${cloudPill()}${rec?`<span class="pill ${cls}" data-tip="${esc(connMsg)}"><i></i>${esc(label)}</span>${conn==='offline'&&!S.demo?btn('connect','Connect','sm'):''}`:''}${sess}</div>`;
 }
-const PAGE_FN={command:pageCommand,live:pageLive,sessions:pageSessions,streams:pageStreams,optimize:pageOptimize,community:pageCommunity,experiments:pageExperiments,finance:pageFinance,history:pageHistory,settings:pageSettings};
+const PAGE_FN={command:pageCommand,timestamps:pageTimestamps,live:pageLive,sessions:pageSessions,streams:pageStreams,optimize:pageOptimize,community:pageCommunity,experiments:pageExperiments,finance:pageFinance,history:pageHistory,settings:pageSettings};
 function render(){
   const k=document.activeElement?.dataset?.k;
   $('#nav').innerHTML=navHTML();$('#topbar').innerHTML=topbarHTML();
@@ -838,6 +846,41 @@ function render(){
 const typing=()=>{const a=document.activeElement;return a&&a.matches('input,textarea,select')&&!a.matches('[type=checkbox],[type=file]')};
 function softRender(){if(typing()||$('#modal').open){$('#nav').innerHTML=navHTML();$('#topbar').innerHTML=topbarHTML();return}render()}
 let paintT=null;function scheduleRender(){if(paintT)return;paintT=setTimeout(()=>{paintT=null;if(page==='live'||page==='command')softRender();else{$('#nav').innerHTML=navHTML();$('#topbar').innerHTML=topbarHTML()}},1000)}
+
+/* ----------------------------- TIMESTAMPS ----------------------------- */
+// 0:00 of the VOD = session start = the moment "Go LIVE now" was pressed (or the first TikFinity event if auto-started)
+const TS_BACK=[[45,'45 sec'],[60,'1 min'],[120,'2 min']];
+function tsContext(r,t){
+  const mi=Math.floor((t-r.start)/MIN);let c=0;for(let i=mi-1;i<=mi;i++)c+=+r.minutes[i]?.c||0;
+  let v=null;for(const s of r.samples){if(s.time>t)break;v=s.n}
+  return [v!=null?num(v)+' viewers':'',c?num(c)+' gift coins in those 2 min':''].filter(Boolean).join(' · ')}
+function tsRow(r,m,i,edit){
+  const at=m.time-r.start,back=isNum(m.back)?+m.back:45,from=Math.max(0,at-back*1000),ctx=tsContext(r,m.time);
+  return `<div class="ts-row"><div class="ts-num">#${i+1}</div>
+   <div class="grow"><div class="ts-at">${fmtClock(at)} <span class="fine">in the VOD · pressed at ${esc(fmtTime(m.time))}</span></div>
+    ${m.ts?'':`<div class="fine">${esc(m.text)}</div>`}
+    <div class="ts-go">▶ Start watching at <b class="goldt">${fmtClock(from)}</b>${ctx?` <span class="fine">· ${esc(ctx)}</span>`:''}</div></div>
+   <div class="ts-back"><span class="fine">Go back</span><div class="chips">${TS_BACK.map(([s,l])=>`<button data-act="ts-back" data-live="${r.id}" data-i="${i}" data-s="${s}" class="${back===s?'on':''}"${edit?'':' disabled'}>${l}</button>`).join('')}</div></div></div>`}
+function pageTimestamps(){
+  const a=S.active,rl=!a&&remoteLiveNow();let top;
+  if(a){const n=a.marks.length;
+    top=`<section class="card"><div class="card-head"><h3>LIVE now · VOD clock</h3>${badge('live')}</div>
+     <div class="elapsed" data-elapsed="${a.start}">${fmtClock(Date.now()-a.start)}</div>
+     <p class="muted" style="margin:0 0 16px">0:00 = ${a.source==='auto'?'the first TikFinity event':'when you pressed Go LIVE now'} (${esc(fmtTime(a.start))}). This clock matches the TikTok VOD.</p>
+     <button class="btn primary ts-big" data-act="ts-mark">⭐ TIMESTAMP NOW</button>
+     <p class="fine">${n} timestamp${n===1?'':'s'} this LIVE. Press it right after something good happens. Nothing to type.</p></section>`}
+  else if(rl)top=`<section class="card"><div class="card-head"><h3>LIVE on the streaming computer · VOD clock</h3>${badge('live')}</div>
+     <div class="elapsed" data-elapsed="${rl.start}">${fmtClock(Date.now()-rl.start)}</div>
+     <p class="muted" style="margin:0">The Timestamp button is on the streaming computer. New timestamps show up here within about 30 seconds.</p></section>`;
+  else top=`<section class="card"><div class="card-head"><h3>Not LIVE</h3></div>
+     <p class="muted" style="margin:0 0 14px">Press <b>Go LIVE now</b> at the same moment your TikTok LIVE starts. That moment becomes 0:00, so every timestamp matches the VOD.</p>
+     <div class="btn-row">${btn('start','🔴 Go LIVE now','primary',S.demo?'disabled':'')}</div>${S.demo?'<p class="fine">Demo mode is on. Clear demo data in Settings first.</p>':''}</section>`;
+  const lives=[];if(a)lives.push([a,true,'LIVE now']);else if(rl)lives.push([rl,false,'LIVE now']);
+  [...S.history].filter(r=>r.marks.length).sort((x,y)=>y.start-x.start).slice(0,30).forEach(r=>lives.push([r,true,'LIVE']));
+  const hist=lives.filter(([r])=>r.marks.length).map(([r,edit,l])=>`<section class="card mt"><div class="card-head"><h3>${l} · ${esc(fmtDT(r.start))}</h3><span class="hint">${fmtDur(duration(r))} · ${r.marks.length} timestamp${r.marks.length===1?'':'s'}</span></div>
+     <div class="list">${r.marks.map((m,i)=>tsRow(r,m,i,edit)).join('')}</div></section>`).join('');
+  return top+`<div class="section-title"><h2>Timestamp history</h2><span>Grouped by LIVE · newest LIVE first</span></div>`+(hist||'<section class="card"><div class="empty">No timestamps yet. They will show up here, one box per LIVE.</div></section>');
+}
 
 /* ----------------------------- COMMAND ----------------------------- */
 function nextActions(){
@@ -976,7 +1019,7 @@ function pageLive(){
    <section class="card"><div class="card-head"><h3>Session</h3>${S.active?badge('live'):''}</div>
     ${S.active?`<div class="elapsed" data-elapsed="${r.start}">${fmtClock(Date.now()-r.start)}</div><div class="kv"><span>Started</span><b>${fmtDT(r.start)}</b></div><div class="kv"><span>Started by</span><b>${r.source==='auto'?'LIVE events (auto)':'You (manual)'}</b></div><div class="kv"><span>Last LIVE event</span><b>${r.lastEventAt?ago(r.lastEventAt):'None yet'}</b></div>
       <div class="btn-row">${btn('finish','End session','danger')}</div>`
-      :`<div class="big-state">Not recording here</div><p class="muted">This computer is not recording a livestream${remote?' (another computer is)':''}.</p><div class="btn-row">${btn('start','Start session manually','',S.demo?'disabled':'')}</div><p class="fine">Use manual start only if TikFinity is not sending events.</p>`}</section></div>`;
+      :`<div class="big-state">Not recording here</div><p class="muted">This computer is not recording a livestream${remote?' (another computer is)':''}.</p><div class="btn-row">${btn('start','🔴 Go LIVE now','',S.demo?'disabled':'')}</div><p class="fine">Press it the moment your TikTok LIVE starts: it starts the session and sets 0:00 for the timestamps. If you forget, the first TikFinity event starts it automatically.</p>`}</section></div>`;
   if(r){
     const ln=liveNet(r),d=duration(r),src=srcOf(r),mo=momentum(r);
     const last5=x=>{const f=Math.floor((Date.now()-r.start)/MIN);let s=0;for(let i=Math.max(0,f-5);i<f;i++)s+=r.minutes[i]?.[x]||0;return s};
@@ -1517,6 +1560,8 @@ function act(a,ds){
     case 'disconnect':disconnect();break;
     case 'start':startSession('manual');break;
     case 'finish':if(confirm('End and save this session now?'))finishSession('manual');break;
+    case 'ts-mark':{const r=S.active;if(!r)return toast('Press Go LIVE now first.');const now=Date.now(),n=r.marks.length+1,at=fmtClock(now-r.start);r.marks.push({time:now,text:'Timestamp #'+n,ts:1,back:45});addFeed('MARK','Timestamp #'+n+' at '+at);save();render();cloudPush(true);toast('Timestamp #'+n+' saved at '+at);break}
+    case 'ts-back':{const id=+ds.live,r=S.active?.id===id?S.active:S.history.find(x=>x.id===id),m=r?.marks[+ds.i];if(!m)return;m.back=+ds.s;touch(r);save();render();if(r!==S.active)cloudPush(true);break}
     case 'mark':{const t=(drafts.moment||'').trim();if(!t||!S.active)return;S.active.marks.push({time:Date.now(),text:t.slice(0,180)});addFeed('MARK',t.slice(0,180));drafts.moment='';save();render();break}
     case 'open-session':openSession(+ds.id);break;
     case 'new-session':openSession(null,true);break;
