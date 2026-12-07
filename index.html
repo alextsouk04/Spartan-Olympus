@@ -220,10 +220,20 @@ td input{padding:6px 8px;width:110px;text-align:right}
 .ts-big{font-size:22px;padding:22px 30px;width:100%;max-width:460px;letter-spacing:.02em}
 .ts-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #1c263580;flex-wrap:wrap}
 .ts-row:last-child{border-bottom:0}
-.ts-num{font:700 13px var(--mono);color:var(--gold2);min-width:34px}
+.ts-row .grow{flex:1;min-width:0}
+.ts-name{font-weight:600;font-size:14px;margin-bottom:2px;overflow-wrap:anywhere}
 .ts-at{font:600 21px/1.2 var(--sans);font-variant-numeric:tabular-nums}
-.ts-go{font-size:13px;margin-top:4px}
-.ts-back{display:flex;gap:4px;align-items:center}
+.ts-star{background:none;border:0;cursor:pointer;font-size:22px;line-height:1;color:var(--text3);padding:4px;flex:none}
+.ts-star.on{color:var(--gold2);text-shadow:0 0 10px #d6b26a88}
+span.ts-star{cursor:default}
+.ts-menu{position:relative;flex:none}
+.ts-menu summary{list-style:none;cursor:pointer;padding:2px 10px 8px;border-radius:6px;font-size:22px;line-height:1;color:var(--text2)}
+.ts-menu summary::-webkit-details-marker{display:none}
+.ts-menu summary:hover,.ts-menu[open] summary{background:#ffffff0d;color:var(--text)}
+.ts-pop{position:absolute;right:0;top:100%;z-index:30;min-width:160px;background:#0d1420;border:1px solid var(--line2);border-radius:8px;padding:4px;box-shadow:0 12px 30px #000c;display:flex;flex-direction:column}
+.ts-pop button{background:none;border:0;color:var(--text);text-align:left;padding:9px 11px;border-radius:5px;cursor:pointer;font:inherit;font-size:13px}
+.ts-pop button:hover{background:#ffffff10}
+.ts-pop .del{color:#ffc2c4}
 
 /* ---------- misc ---------- */
 .bars-list .row{display:grid;grid-template-columns:minmax(90px,1.1fr) 2fr 64px;gap:12px;align-items:center;margin:9px 0;font-size:13px}
@@ -849,18 +859,21 @@ let paintT=null;function scheduleRender(){if(paintT)return;paintT=setTimeout(()=
 
 /* ----------------------------- TIMESTAMPS ----------------------------- */
 // 0:00 of the VOD = session start = the moment "Go LIVE now" was pressed (or the first TikFinity event if auto-started)
-const TS_BACK=[[45,'45 sec'],[60,'1 min'],[120,'2 min']];
+let tsOpen=null;   // which 3-dot menu is open, so a background redraw does not close it
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details.ts-menu')){if(d.open)tsOpen=d.dataset.key;else if(tsOpen===d.dataset.key)tsOpen=null}},true);
+document.addEventListener('click',e=>{document.querySelectorAll('details.ts-menu[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.ts-pop button')){d.open=false;tsOpen=null}})});
 function tsContext(r,t){
   const mi=Math.floor((t-r.start)/MIN);let c=0;for(let i=mi-1;i<=mi;i++)c+=+r.minutes[i]?.c||0;
   let v=null;for(const s of r.samples){if(s.time>t)break;v=s.n}
   return [v!=null?num(v)+' viewers':'',c?num(c)+' gift coins in those 2 min':''].filter(Boolean).join(' · ')}
-function tsRow(r,m,i,edit){
-  const at=m.time-r.start,back=isNum(m.back)?+m.back:45,from=Math.max(0,at-back*1000),ctx=tsContext(r,m.time);
-  return `<div class="ts-row"><div class="ts-num">#${i+1}</div>
-   <div class="grow"><div class="ts-at">${fmtClock(at)} <span class="fine">in the VOD · pressed at ${esc(fmtTime(m.time))}</span></div>
-    ${m.ts?'':`<div class="fine">${esc(m.text)}</div>`}
-    <div class="ts-go">▶ Start watching at <b class="goldt">${fmtClock(from)}</b>${ctx?` <span class="fine">· ${esc(ctx)}</span>`:''}</div></div>
-   <div class="ts-back"><span class="fine">Go back</span><div class="chips">${TS_BACK.map(([s,l])=>`<button data-act="ts-back" data-live="${r.id}" data-i="${i}" data-s="${s}" class="${back===s?'on':''}"${edit?'':' disabled'}>${l}</button>`).join('')}</div></div></div>`}
+function tsRow(r,m,edit){
+  const at=m.time-r.start,ctx=tsContext(r,m.time),k=`data-live="${r.id}" data-t="${m.time}"`,star=m.star?'★':'☆';
+  return `<div class="ts-row">${edit?`<button class="ts-star${m.star?' on':''}" data-act="ts-star" ${k} title="${m.star?'Remove star':'Star this timestamp'}">${star}</button>`:`<span class="ts-star${m.star?' on':''}">${star}</span>`}
+   <div class="grow"><div class="ts-name">${esc(m.text||'Timestamp')}</div>
+    <div class="ts-at">${fmtClock(at)} <span class="fine">in the VOD · pressed at ${esc(fmtTime(m.time))}</span></div>
+    ${ctx?`<div class="fine">${esc(ctx)}</div>`:''}</div>
+   ${edit?`<details class="ts-menu" data-key="${r.id}:${m.time}"${tsOpen===r.id+':'+m.time?' open':''}><summary title="More options">⋯</summary><div class="ts-pop">
+    <button data-act="ts-rename" ${k}>✎ Rename</button><button data-act="ts-star" ${k}>${m.star?'☆ Remove star':'★ Star'}</button><button data-act="ts-del" class="del" ${k}>🗑 Delete</button></div></details>`:''}</div>`}
 function pageTimestamps(){
   const a=S.active,rl=!a&&remoteLiveNow();let top;
   if(a){const n=a.marks.length;
@@ -878,7 +891,7 @@ function pageTimestamps(){
   const lives=[];if(a)lives.push([a,true,'LIVE now']);else if(rl)lives.push([rl,false,'LIVE now']);
   [...S.history].filter(r=>r.marks.length).sort((x,y)=>y.start-x.start).slice(0,30).forEach(r=>lives.push([r,true,'LIVE']));
   const hist=lives.filter(([r])=>r.marks.length).map(([r,edit,l])=>`<section class="card mt"><div class="card-head"><h3>${l} · ${esc(fmtDT(r.start))}</h3><span class="hint">${fmtDur(duration(r))} · ${r.marks.length} timestamp${r.marks.length===1?'':'s'}</span></div>
-     <div class="list">${r.marks.map((m,i)=>tsRow(r,m,i,edit)).join('')}</div></section>`).join('');
+     <div class="list">${r.marks.map(m=>tsRow(r,m,edit)).join('')}</div></section>`).join('');
   return top+`<div class="section-title"><h2>Timestamp history</h2><span>Grouped by LIVE · newest LIVE first</span></div>`+(hist||'<section class="card"><div class="empty">No timestamps yet. They will show up here, one box per LIVE.</div></section>');
 }
 
@@ -1560,8 +1573,12 @@ function act(a,ds){
     case 'disconnect':disconnect();break;
     case 'start':startSession('manual');break;
     case 'finish':if(confirm('End and save this session now?'))finishSession('manual');break;
-    case 'ts-mark':{const r=S.active;if(!r)return toast('Press Go LIVE now first.');const now=Date.now(),n=r.marks.length+1,at=fmtClock(now-r.start);r.marks.push({time:now,text:'Timestamp #'+n,ts:1,back:45});addFeed('MARK','Timestamp #'+n+' at '+at);save();render();cloudPush(true);toast('Timestamp #'+n+' saved at '+at);break}
-    case 'ts-back':{const id=+ds.live,r=S.active?.id===id?S.active:S.history.find(x=>x.id===id),m=r?.marks[+ds.i];if(!m)return;m.back=+ds.s;touch(r);save();render();if(r!==S.active)cloudPush(true);break}
+    case 'ts-mark':{const r=S.active;if(!r)return toast('Press Go LIVE now first.');const now=Date.now(),n=Math.max(r.marks.length,...r.marks.map(m=>+(/^Timestamp #(\d+)$/.exec(m.text)||[])[1]||0))+1,at=fmtClock(now-r.start);r.marks.push({time:now,text:'Timestamp #'+n,ts:1});addFeed('MARK','Timestamp #'+n+' at '+at);save();render();cloudPush(true);toast('Timestamp #'+n+' saved at '+at);break}
+    case 'ts-star':case 'ts-rename':case 'ts-del':{const id=+ds.live,r=S.active?.id===id?S.active:S.history.find(x=>x.id===id),m=r?.marks.find(x=>x.time===+ds.t);if(!m)return;
+      if(a==='ts-star')m.star=m.star?0:1;
+      else if(a==='ts-rename'){const t=prompt('New name for this timestamp:',m.text||'');if(t==null||!t.trim())return;m.text=t.trim().slice(0,180)}
+      else{if(!confirm('Delete “'+(m.text||'this timestamp')+'”? This cannot be undone.'))return;r.marks=r.marks.filter(x=>x!==m)}
+      touch(r);save();render();cloudPush(true);break}
     case 'mark':{const t=(drafts.moment||'').trim();if(!t||!S.active)return;S.active.marks.push({time:Date.now(),text:t.slice(0,180)});addFeed('MARK',t.slice(0,180));drafts.moment='';save();render();break}
     case 'open-session':openSession(+ds.id);break;
     case 'new-session':openSession(null,true);break;
