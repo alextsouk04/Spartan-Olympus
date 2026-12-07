@@ -221,6 +221,8 @@ td input{padding:6px 8px;width:110px;text-align:right}
 .ts-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #1c263580;flex-wrap:wrap}
 .ts-row:last-child{border-bottom:0}
 .ts-row .grow{flex:1;min-width:0}
+.sess-name{display:inline-flex;align-items:center;gap:4px;max-width:260px}
+.sess-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ts-name{font-weight:600;font-size:14px;margin-bottom:2px;overflow-wrap:anywhere}
 .ts-at{font:600 21px/1.2 var(--sans);font-variant-numeric:tabular-nums}
 .ts-star{background:none;border:0;cursor:pointer;font-size:22px;line-height:1;color:var(--text3);padding:4px;flex:none}
@@ -890,7 +892,7 @@ function pageTimestamps(){
      <div class="btn-row">${btn('start','🔴 Go LIVE now','primary',S.demo?'disabled':'')}</div>${S.demo?'<p class="fine">Demo mode is on. Clear demo data in Settings first.</p>':''}</section>`;
   const lives=[];if(a)lives.push([a,true,'LIVE now']);else if(rl)lives.push([rl,false,'LIVE now']);
   [...S.history].filter(r=>r.marks.length).sort((x,y)=>y.start-x.start).slice(0,30).forEach(r=>lives.push([r,true,'LIVE']));
-  const hist=lives.filter(([r])=>r.marks.length).map(([r,edit,l])=>`<section class="card mt"><div class="card-head"><h3>${l} · ${esc(fmtDT(r.start))}</h3><span class="hint">${fmtDur(duration(r))} · ${r.marks.length} timestamp${r.marks.length===1?'':'s'}</span></div>
+  const hist=lives.filter(([r])=>r.marks.length).map(([r,edit,l])=>`<section class="card mt"><div class="card-head"><h3>${l} · ${esc(fmtDT(r.start))}${r.title?' · '+esc(r.title):''}</h3><span class="hint">${fmtDur(duration(r))} · ${r.marks.length} timestamp${r.marks.length===1?'':'s'}</span></div>
      <div class="list">${r.marks.map(m=>tsRow(r,m,edit)).join('')}</div></section>`).join('');
   return top+`<div class="section-title"><h2>Timestamp history</h2><span>Grouped by LIVE · newest LIVE first</span></div>`+(hist||'<section class="card"><div class="empty">No timestamps yet. They will show up here, one box per LIVE.</div></section>');
 }
@@ -1081,8 +1083,8 @@ function pageSessions(){
   let h=rangeBar(`Showing ${rs.length} of ${S.history.length} sessions`);
   h+=`<section class="card"><div class="card-head"><h3>Session archive</h3><div style="display:flex;gap:8px;flex-wrap:wrap">${btn('lc-open','Paste from LIVE Center','sm')}${btn('new-session','+ Add past session','sm')}</div></div>
    ${pend?`<div class="banner warn">${pend} session${pend>1?'s have':' has'} no earnings data yet. Use “Paste from LIVE Center” in Stream History, or type the diamonds into the column below. A verified payout overrides the diamond estimate; TikTok's share is never deducted twice.</div>`:''}
-   ${rs.length?`<div class="scroll"><table><thead><tr><th>Date</th><th class="num">Duration</th><th>Format · setup</th><th class="num">Peak</th><th class="num">Gift coins</th><th class="num">Reward diamonds</th><th class="num">Verified payout $</th><th class="num">Net</th><th class="num">Net/h</th><th>Source</th><th></th></tr></thead><tbody>
-   ${rs.map(r=>{const n=net(r),rt=rate(r),imp=r.source==='import',noTf=imp||r.source==='livecenter';return `<tr><td>${fmtDT(r.start)}${imp?' <span class="badge b-hist">Imported</span>':''}${r.source==='livecenter'?' '+badge('livecenter'):''}</td><td class="num">${fmtDur(duration(r))}</td><td>${esc(r.format||'—')}<br><span class="fine">${esc(r.setup||'')}</span></td>
+   ${rs.length?`<div class="scroll"><table><thead><tr><th>Date</th><th class="num">Duration</th><th>Name</th><th class="num">Peak</th><th class="num">Gift coins</th><th class="num">Reward diamonds</th><th class="num">Verified payout $</th><th class="num">Net</th><th class="num">Net/h</th><th>Source</th><th></th></tr></thead><tbody>
+   ${rs.map(r=>{const n=net(r),rt=rate(r),imp=r.source==='import',noTf=imp||r.source==='livecenter';return `<tr><td>${fmtDT(r.start)}${imp?' <span class="badge b-hist">Imported</span>':''}${r.source==='livecenter'?' '+badge('livecenter'):''}</td><td class="num">${fmtDur(duration(r))}</td><td><span class="sess-name"><b class="${r.title?'':'muted'}">${esc(r.title||'Untitled LIVE')}</b><button class="ts-star" data-act="rename-session" data-id="${r.id}" title="Rename this LIVE" style="font-size:15px">✎</button></span><br><span class="fine">${esc([r.format,r.setup].filter(Boolean).join(' · '))}</span></td>
      <td class="num">${noTf&&!r.peak?'—':num(r.peak)}</td><td class="num">${noTf&&!r.coins?'—':num(r.coins)}</td>
      <td class="num"><input type="number" min="0" step="1" data-sid="${r.id}" data-field="diamonds" data-k="d-${r.id}" value="${r.diamonds??''}" placeholder="—"></td>
      <td class="num"><input type="number" min="0" step="0.01" data-sid="${r.id}" data-field="payout" data-k="p-${r.id}" value="${r.payout??''}" placeholder="—"></td>
@@ -1581,6 +1583,7 @@ function act(a,ds){
       touch(r);save();render();cloudPush(true);break}
     case 'mark':{const t=(drafts.moment||'').trim();if(!t||!S.active)return;S.active.marks.push({time:Date.now(),text:t.slice(0,180)});addFeed('MARK',t.slice(0,180));drafts.moment='';save();render();break}
     case 'open-session':openSession(+ds.id);break;
+    case 'rename-session':{const r=S.history.find(x=>x.id===+ds.id);if(!r)return;const t=prompt('Name for this LIVE (leave empty to remove the name):',r.title||'');if(t==null)return;r.title=t.trim().slice(0,200);touch(r);save();render();cloudPush(true);break}
     case 'new-session':openSession(null,true);break;
     case 'close-modal':$('#modal').close();break;
     case 'save-session':saveModalSession();break;
