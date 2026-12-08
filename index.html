@@ -221,6 +221,7 @@ td input{padding:6px 8px;width:110px;text-align:right}
 .ts-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #1c263580;flex-wrap:wrap}
 .ts-row:last-child{border-bottom:0}
 .ts-row .grow{flex:1;min-width:0}
+.sc-steps{padding-left:20px}.sc-steps li{margin:10px 0;line-height:1.7}
 .sess-name{display:inline-flex;align-items:center;gap:4px;max-width:260px}
 .sess-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ts-name{font-weight:600;font-size:14px;margin-bottom:2px;overflow-wrap:anywhere}
@@ -864,6 +865,30 @@ let paintT=null;function scheduleRender(){if(paintT)return;paintT=setTimeout(()=
 let tsOpen=null;   // which 3-dot menu is open, so a background redraw does not close it
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details.ts-menu')){if(d.open)tsOpen=d.dataset.key;else if(tsOpen===d.dataset.key)tsOpen=null}},true);
 document.addEventListener('click',e=>{document.querySelectorAll('details.ts-menu[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.ts-pop button')){d.open=false;tsOpen=null}})});
+// Olympus Timestamp Chrome extension: its global shortcut works even when Chrome is minimized.
+// The extension only fires this event in this tab; the answer goes back in <html data-olympus-ts>.
+document.addEventListener('olympus-ts-mark',()=>{const ok=!!S.active&&!S.demo;document.documentElement.dataset.olympusTs=ok?'ok':'nolive';if(ok)act('ts-mark',{})});
+document.addEventListener('olympus-ext-ready',()=>{if($('#modal').open&&$('#sc-body'))openShortcut();else if(page==='timestamps')softRender()});
+const extInfo=()=>{const d=document.documentElement.dataset;return {on:!!d.olympusExt,key:d.olympusKey||''}};
+function tsShortcutHTML(){const x=extInfo();
+  return `<div class="btn-row" style="margin-top:12px;align-items:center">${btn('ts-shortcut','⌨ Keyboard shortcut','sm')}<span class="fine">${x.on?(x.key?`Press <b class="goldt">${esc(x.key)}</b> from anywhere, even with Chrome minimized`:'Shortcut not set yet'):'Not set up on this computer yet'}</span></div>`}
+function openShortcut(){
+  const x=extInfo(),live=!!S.active;
+  $('#modal').innerHTML=`<div class="modal-head"><h2>Keyboard shortcut</h2><span style="margin-left:auto"></span>${btn('close-modal','Close','ghost sm')}</div><div class="modal-body" id="sc-body">
+   ${x.on?`<div class="kv"><span>Olympus Timestamp add-on</span><b class="up">Connected ✓</b></div>
+     <div class="kv"><span>Your shortcut</span><b class="goldt">${esc(x.key||'Not set')}</b></div>
+     <p class="muted">Press it from anywhere (a game, TikTok LIVE Studio, Chrome minimized) to save a timestamp. The add-on icon in Chrome flashes a green ✓ when it is saved, or a red ! when it is not (dashboard tab closed, or Go LIVE not pressed).</p>
+     <div class="btn-row">${btn('sc-edit','✎ Change shortcut','primary')}${btn('ts-mark','⭐ Timestamp now','',live?'':'disabled')}</div>
+     <p class="fine">“Change shortcut” opens Chrome’s shortcut page in a new tab: find <b>Olympus Timestamp</b>, click the pencil, press your new keys and keep it on <b>Global</b>. Chrome only allows Ctrl+Shift+0…9 for shortcuts that work in the background. Come back to this tab and it updates by itself.</p>`
+   :`<p class="muted">A shortcut that saves a timestamp from anywhere, even with Chrome minimized, needs a small free Chrome add-on. Set it up once on the streaming computer (about 2 minutes):</p>
+     <ol class="sc-steps"><li><a class="btn sm" href="olympus-timestamp-extension.zip" download>⬇ Download the add-on</a> then unzip it (right-click → Extract All).</li>
+      <li>Open a new Chrome tab and go to <b class="mono">chrome://extensions</b> ${btn('sc-copy','Copy address','sm ghost')}</li>
+      <li>Turn on <b>Developer mode</b> (top right).</li>
+      <li>Click <b>Load unpacked</b> and choose the unzipped <b>olympus-timestamp-extension</b> folder.</li>
+      <li>Come back here and reload this page (F5). This window then shows “Connected ✓” and your shortcut (Ctrl+Shift+9).</li></ol>
+     <p class="fine">Websites are not allowed to install add-ons or open chrome:// pages by themselves, so this is done once by hand. Chrome only.</p>`}
+  </div>`;
+  if(!$('#modal').open)$('#modal').showModal()}
 function tsContext(r,t){
   const mi=Math.floor((t-r.start)/MIN);let c=0;for(let i=mi-1;i<=mi;i++)c+=+r.minutes[i]?.c||0;
   let v=null;for(const s of r.samples){if(s.time>t)break;v=s.n}
@@ -883,13 +908,13 @@ function pageTimestamps(){
      <div class="elapsed" data-elapsed="${a.start}">${fmtClock(Date.now()-a.start)}</div>
      <p class="muted" style="margin:0 0 16px">0:00 = ${a.source==='auto'?'the first TikFinity event':'when you pressed Go LIVE now'} (${esc(fmtTime(a.start))}). This clock matches the TikTok VOD.</p>
      <button class="btn primary ts-big" data-act="ts-mark">⭐ TIMESTAMP NOW</button>
-     <p class="fine">${n} timestamp${n===1?'':'s'} this LIVE. Press it right after something good happens. Nothing to type.</p></section>`}
+     <p class="fine">${n} timestamp${n===1?'':'s'} this LIVE. Press it right after something good happens. Nothing to type.</p>${tsShortcutHTML()}</section>`}
   else if(rl)top=`<section class="card"><div class="card-head"><h3>LIVE on the streaming computer · VOD clock</h3>${badge('live')}</div>
      <div class="elapsed" data-elapsed="${rl.start}">${fmtClock(Date.now()-rl.start)}</div>
      <p class="muted" style="margin:0">The Timestamp button is on the streaming computer. New timestamps show up here within about 30 seconds.</p></section>`;
   else top=`<section class="card"><div class="card-head"><h3>Not LIVE</h3></div>
      <p class="muted" style="margin:0 0 14px">Press <b>Go LIVE now</b> at the same moment your TikTok LIVE starts. That moment becomes 0:00, so every timestamp matches the VOD.</p>
-     <div class="btn-row">${btn('start','🔴 Go LIVE now','primary',S.demo?'disabled':'')}</div>${S.demo?'<p class="fine">Demo mode is on. Clear demo data in Settings first.</p>':''}</section>`;
+     <div class="btn-row">${btn('start','🔴 Go LIVE now','primary',S.demo?'disabled':'')}</div>${S.demo?'<p class="fine">Demo mode is on. Clear demo data in Settings first.</p>':''}${tsShortcutHTML()}</section>`;
   const lives=[];if(a)lives.push([a,true,'LIVE now']);else if(rl)lives.push([rl,false,'LIVE now']);
   [...S.history].filter(r=>r.marks.length).sort((x,y)=>y.start-x.start).slice(0,30).forEach(r=>lives.push([r,true,'LIVE']));
   const hist=lives.filter(([r])=>r.marks.length).map(([r,edit,l])=>`<section class="card mt"><div class="card-head"><h3>${l} · ${esc(fmtDT(r.start))}${r.title?' · '+esc(r.title):''}</h3><span class="hint">${fmtDur(duration(r))} · ${r.marks.length} timestamp${r.marks.length===1?'':'s'}</span></div>
@@ -1592,6 +1617,9 @@ function act(a,ds){
     case 'lc-save':lcSave();break;
     case 'sh-metric':S.ui.shMetric=ds.m;saveSoon();render();break;
     case 'delete-session':{const r=modalSession;if(r&&confirm(`Permanently delete the session from ${fmtDT(r.start)}? This cannot be undone (unless you have a backup).`)){S.history=S.history.filter(x=>x.id!==r.id);S.pendingDeletes.push(r.id);save();$('#modal').close();render();cloudPush(true);toast('Session deleted.')}break}
+    case 'ts-shortcut':openShortcut();break;
+    case 'sc-edit':document.dispatchEvent(new CustomEvent('olympus-open-shortcuts'));break;
+    case 'sc-copy':(navigator.clipboard?navigator.clipboard.writeText('chrome://extensions'):Promise.reject()).then(()=>toast('Copied. Paste it in the address bar of a new tab.'),()=>toast('Type chrome://extensions in the address bar of a new tab.'));break;
     case 'del-session-row':{const r=S.history.find(x=>x.id===+ds.id);if(r&&confirm(`Permanently delete the session from ${fmtDT(r.start)}${r.title?' (“'+r.title+'”)':''}?${r.marks.length?` Its ${r.marks.length} timestamp${r.marks.length===1?' is':'s are'} deleted too.`:''} This cannot be undone (unless you have a backup).`)){S.history=S.history.filter(x=>x.id!==r.id);S.pendingDeletes.push(r.id);save();render();cloudPush(true);toast('Session deleted.')}break}
     case 'export-session':{const r=modalSession;if(r)download(`session-${new Date(r.start).toISOString().slice(0,10)}.json`,JSON.stringify(r,null,2),'application/json');break}
     case 'new-exp':S.experiments.unshift({id:Date.now(),name:'New experiment',hypothesis:'',variable:'setup',metric:'rate',a:'',b:'',from:new Date().toISOString().slice(0,10),to:'',status:'running',conclusion:''});save();render();break;
