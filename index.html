@@ -229,6 +229,12 @@ td input{padding:6px 8px;width:110px;text-align:right}
 .ts-class select,.ts-class textarea,.ts-filter{width:100%;min-width:0;background:#101824;border:1px solid var(--line2);color:var(--text);border-radius:7px;padding:8px;font:inherit;color-scheme:dark}
 .ts-class textarea{resize:vertical;min-height:60px}.ts-class .ts-notes{grid-column:1/-1}
 .ts-filter{width:auto;max-width:100%;margin:10px 0}
+.ts-ops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.ts-ops>div{background:#101824;border:1px solid var(--line);border-radius:9px;padding:12px;min-width:0}
+.ts-ops b{display:block;font-size:22px;color:var(--gold2);margin-top:5px}
+.ts-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.ts-window{color:var(--text2);font-size:12px;margin-top:9px}
+@media(max-width:650px){.ts-ops{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.ts-class-grid{grid-template-columns:1fr}}
 .ts-row .grow{flex:1;min-width:0}
 .sc-steps{padding-left:20px}.sc-steps li{margin:10px 0;line-height:1.7}
@@ -905,15 +911,25 @@ function tsContext(r,t){
   return [v!=null?num(v)+' viewers':'',c?num(c)+' gift coins in those 2 min':''].filter(Boolean).join(' · ')}
 const TS_CATS=['Beat Drop','First Reaction','Hot Take','Comedy','Chat Banter','Cultural Crossover','Spanish Moments','Artist Debate','Gift Reaction','Emotional Moment','Hidden Gem','Pure Spartan','Other'];
 const TS_PRI=['Normal','High Potential','Potential Breakout'];
-let tsFilter='all';
+let tsFilter='all',tsStageFilter='all';
+const TS_STAGES=['Captured','Ready to edit','Editing','Review','Approved','Published','Skipped'];
+const tsStage=m=>TS_STAGES.includes(m.clipStage)?m.clipStage:'Captured';
+const tsWindow=(r,m)=>{const at=Math.max(0,m.time-r.start);return fmtClock(Math.max(0,at-45000))+' – '+fmtClock(Math.max(at,Math.min(at+15000,(r.end||Date.now())-r.start)))};
+const tsBrief=(r,m)=>['ALEXTHESPARTAN | Editor brief', 'LIVE: '+fmtDT(r.start)+(r.title?' · '+r.title:''),'Moment: '+(m.text||'Timestamp'),'VOD marker: '+fmtClock(m.time-r.start),'Suggested review window: '+tsWindow(r,m),'Category: '+(m.clipCategory||'Unclassified'),'Priority: '+(m.clipPriority||'Normal'),'Notes: '+(m.clipNotes||'None'),'Check recording alignment before editing. Use cleared music.'].join('\n');
+function tsOps(lives){
+ const all=lives.flatMap(([r])=>r.source==='demo'?[]:r.marks),week=sow(Date.now()),approved=all.filter(m=>m.clipApprovedAt>=week&&['Approved','Published'].includes(tsStage(m))).length;
+ const count=stage=>all.filter(m=>tsStage(m)===stage).length;
+ const queued=count('Ready to edit')+count('Editing')+count('Review');
+ return '<section class="card mt"><div class="card-head"><h3>Clip operations</h3><span class="hint">Monday–Sunday · local time</span></div><div class="ts-ops"><div><span class="fine">Awaiting selection</span><b>'+count('Captured')+'</b></div><div><span class="fine">In pipeline</span><b>'+queued+'</b></div><div><span class="fine">Approved this week</span><b>'+approved+' / 7</b></div><div><span class="fine">Base cost this week</span><b>'+usd0(approved*8)+'</b></div></div><div class="fine">Planned pipeline base cost: '+usd0(queued*8)+' · Excludes bonuses. Approving a completed clip records its $8 base cost; this is not a payment ledger. Counts cover the sessions shown here.</div><div class="ts-actions"><button class="btn sm" data-act="ts-copy-queue">Copy ready-to-edit briefs</button><label class="fine">Production status <select class="ts-filter" id="ts-stage-filter"><option value="all">All statuses</option>'+TS_STAGES.map(v=>'<option'+(tsStageFilter===v?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label></div></section>';
+}
 const tsOptions=(values,current,placeholder)=>'<option value=""'+(!current?' selected':'')+'>'+placeholder+'</option>'+values.map(v=>'<option value="'+esc(v)+'"'+(v===current?' selected':'')+'>'+esc(v)+'</option>').join('');
 const tsClassOpen=new Set();
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details.ts-class')&&d.isConnected){if(d.open)tsClassOpen.add(d.dataset.key);else tsClassOpen.delete(d.dataset.key)}},true);
 function tsClass(r,m,edit){
  const key=r.id+':'+m.time,k='data-live="'+r.id+'" data-t="'+m.time+'"';
- const title=esc(m.clipCategory||'Unclassified')+' · '+esc(m.clipPriority||'Normal');
+ const title=esc(tsStage(m))+' · '+esc(m.clipCategory||'Unclassified')+' · '+esc(m.clipPriority||'Normal');
  if(!edit)return '<div class="fine">'+title+(m.clipNotes?' · '+esc(m.clipNotes):'')+'</div>';
- return '<details class="ts-class" data-key="'+key+'"'+(tsClassOpen.has(key)?' open':'')+'><summary>'+title+'</summary><div class="ts-class-grid"><label>Clip category<select data-ts-field="clipCategory" '+k+'>'+tsOptions(TS_CATS,m.clipCategory,'Select category')+'</select></label><label>Clip potential<select data-ts-field="clipPriority" '+k+'>'+TS_PRI.map(v=>'<option'+(v===(m.clipPriority||'Normal')?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><label class="ts-notes">Editor notes<textarea maxlength="1000" data-ts-field="clipNotes" '+k+' placeholder="Optional context for the editor">'+esc(m.clipNotes||'')+'</textarea></label></div></details>';
+ return '<details class="ts-class" data-key="'+key+'"'+(tsClassOpen.has(key)?' open':'')+'><summary>'+title+'</summary><div class="ts-class-grid"><label>Clip category<select data-ts-field="clipCategory" '+k+'>'+tsOptions(TS_CATS,m.clipCategory,'Select category')+'</select></label><label>Clip potential<select data-ts-field="clipPriority" '+k+'>'+TS_PRI.map(v=>'<option'+(v===(m.clipPriority||'Normal')?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><label class="ts-notes">Editor notes<textarea maxlength="1000" data-ts-field="clipNotes" '+k+' placeholder="Optional context for the editor">'+esc(m.clipNotes||'')+'</textarea></label><label>Production status<select data-ts-field="clipStage" '+k+'>'+TS_STAGES.map(v=>'<option'+(v===tsStage(m)?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><label>Published TikTok link<input type="url" maxlength="500" data-ts-field="clipUrl" '+k+' value="'+esc(m.clipUrl||'')+'" placeholder="https://..."></label></div><div class="ts-window">Suggested VOD review: '+tsWindow(r,m)+' · Verify recording offset</div><div class="ts-actions"><button class="btn sm" data-act="ts-copy-brief" '+k+'>Copy editor brief</button></div></details>';
 }
 function tsRow(r,m,edit){
   const at=m.time-r.start,ctx=tsContext(r,m.time),k=`data-live="${r.id}" data-t="${m.time}"`,star=m.star?'★':'☆';
@@ -939,10 +955,10 @@ function pageTimestamps(){
      <div class="btn-row">${btn('start','🔴 Go LIVE now','primary',S.demo?'disabled':'')}</div>${S.demo?'<p class="fine">Demo mode is on. Clear demo data in Settings first.</p>':''}${tsShortcutHTML()}</section>`;
   const lives=[];if(a)lives.push([a,true,'LIVE now']);else if(rl)lives.push([rl,false,'LIVE now']);
   [...S.history].filter(r=>r.marks.length).sort((x,y)=>y.start-x.start).slice(0,30).forEach(r=>lives.push([r,true,'LIVE']));
-  const matches=m=>tsFilter==='all'||(tsFilter==='unclassified'?!m.clipCategory:m.clipCategory===tsFilter);
+  const matches=m=>(tsStageFilter==='all'||tsStage(m)===tsStageFilter)&&(tsFilter==='all'||(tsFilter==='unclassified'?!m.clipCategory:m.clipCategory===tsFilter));
   const hist=lives.filter(([r])=>r.marks.some(matches)).map(([r,edit,l])=>`<section class="card mt"><div class="card-head"><h3>${l} · ${esc(fmtDT(r.start))}${r.title?' · '+esc(r.title):''}</h3><span class="hint">${fmtDur(duration(r))} · ${r.marks.length} timestamp${r.marks.length===1?'':'s'}</span></div>
      <div class="list">${r.marks.filter(matches).map(m=>tsRow(r,m,edit)).join('')}</div></section>`).join('');
-  return top+`<div class="section-title"><h2>Timestamp history</h2><span>Grouped by LIVE · newest LIVE first</span></div><label class="fine">Filter clip category <select class="ts-filter" id="ts-category-filter"><option value="all"${tsFilter==='all'?' selected':''}>All categories</option><option value="unclassified"${tsFilter==='unclassified'?' selected':''}>Unclassified</option>${TS_CATS.map(v=>`<option value="${esc(v)}"${tsFilter===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`+(hist||'<section class="card"><div class="empty">No matching timestamps. Choose All categories to see every highlight.</div></section>');
+  return top+tsOps(lives)+`<div class="section-title"><h2>Timestamp history</h2><span>Grouped by LIVE · newest LIVE first</span></div><label class="fine">Filter clip category <select class="ts-filter" id="ts-category-filter"><option value="all"${tsFilter==='all'?' selected':''}>All categories</option><option value="unclassified"${tsFilter==='unclassified'?' selected':''}>Unclassified</option>${TS_CATS.map(v=>`<option value="${esc(v)}"${tsFilter===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`+(hist||'<section class="card"><div class="empty">No matching timestamps. Choose All categories to see every highlight.</div></section>');
 }
 
 /* ----------------------------- COMMAND ----------------------------- */
@@ -1624,6 +1640,7 @@ function act(a,ds){
     case 'start':startSession('manual');break;
     case 'finish':if(confirm('End and save this session now?'))finishSession('manual');break;
     case 'ts-mark':{const r=S.active;if(!r)return toast('Press Go LIVE now first.');const now=Date.now(),n=Math.max(r.marks.length,...r.marks.map(m=>+(/^Timestamp #(\d+)$/.exec(m.text)||[])[1]||0))+1,at=fmtClock(now-r.start);r.marks.push({time:now,text:'Timestamp #'+n,ts:1});addFeed('MARK','Timestamp #'+n+' at '+at);save();render();cloudPush(true);toast('Timestamp #'+n+' saved at '+at);break}
+    case 'ts-copy-brief':case 'ts-copy-queue':{const rs=[...(S.active?[S.active]:[]),...S.history.filter(r=>r.source!=='demo').sort((x,y)=>y.start-x.start).slice(0,30)];let briefs=[];if(a==='ts-copy-brief'){const r=rs.find(x=>x.id===+ds.live),m=r?.marks.find(x=>x.time===+ds.t);if(m)briefs=[tsBrief(r,m)]}else briefs=rs.flatMap(r=>r.marks.filter(m=>tsStage(m)==='Ready to edit').map(m=>tsBrief(r,m)));if(!briefs.length)return toast('No eligible clips to copy.');if(!navigator.clipboard)return toast('Clipboard unavailable in this browser.');navigator.clipboard.writeText(briefs.join('\n\n--------------------\n\n')).then(()=>toast('Copied '+briefs.length+' editor brief(s).'),()=>toast('Clipboard permission denied.'));break}
     case 'ts-star':case 'ts-rename':case 'ts-del':{const id=+ds.live,r=S.active?.id===id?S.active:S.history.find(x=>x.id===id),m=r?.marks.find(x=>x.time===+ds.t);if(!m)return;
       if(a==='ts-star')m.star=m.star?0:1;
       else if(a==='ts-rename'){const t=prompt('New name for this timestamp:',m.text||'');if(t==null||!t.trim())return;m.text=t.trim().slice(0,180)}
@@ -1678,8 +1695,9 @@ document.addEventListener('click',e=>{
 const later=()=>setTimeout(render,0);
 document.addEventListener('change',e=>{
   const t=e.target,ds=t.dataset;
+  if(t.id==='ts-stage-filter'){tsStageFilter=t.value;render();return}
   if(t.id==='ts-category-filter'){tsFilter=t.value;render();return}
-  if(ds.tsField){const id=+ds.live,r=S.active?.id===id?S.active:S.history.find(x=>x.id===id),m=r?.marks.find(x=>x.time===+ds.t);if(!m)return;const f=ds.tsField,v=t.value;if(f==='clipCategory'&&(v===''||TS_CATS.includes(v)))m[f]=v;else if(f==='clipPriority'&&TS_PRI.includes(v))m[f]=v;else if(f==='clipNotes')m[f]=v.slice(0,1000);else return;touch(r);save();cloudPush(true);const summary=t.closest('details')?.querySelector('summary');if(summary)summary.textContent=(m.clipCategory||'Unclassified')+' · '+(m.clipPriority||'Normal');if(tsFilter!=='all'&&f==='clipCategory')later();return}
+  if(ds.tsField){const id=+ds.live,r=S.active?.id===id?S.active:S.history.find(x=>x.id===id),m=r?.marks.find(x=>x.time===+ds.t);if(!m)return;const f=ds.tsField,v=t.value;if(f==='clipCategory'&&(v===''||TS_CATS.includes(v)))m[f]=v;else if(f==='clipPriority'&&TS_PRI.includes(v))m[f]=v;else if(f==='clipNotes')m[f]=v.slice(0,1000);else if(f==='clipStage'&&TS_STAGES.includes(v)){if(['Approved','Published'].includes(v)&&!m.clipApprovedAt)m.clipApprovedAt=Date.now();m[f]=v}else if(f==='clipUrl'){if(v&&!/^https:\/\//i.test(v)){t.value=m.clipUrl||'';return toast('Enter an HTTPS link.')}m[f]=v.slice(0,500)}else return;touch(r);save();cloudPush(true);const summary=t.closest('details')?.querySelector('summary');if(summary)summary.textContent=tsStage(m)+' · '+(m.clipCategory||'Unclassified')+' · '+(m.clipPriority||'Normal');if(f==='clipStage'||(tsFilter!=='all'&&f==='clipCategory'))later();return}
   if(t.id==='range-from'||t.id==='range-to'){S.ui[t.id==='range-from'?'from':'to']=t.value;saveSoon();render();return}
   if(t.id==='import-input'){readImport(t.files[0]);return}
   if(t.id==='restore-input'){const f=t.files[0];if(f)f.text().then(txt=>{try{restoreBackup(JSON.parse(txt),f.name)}catch{toast('That file is not a valid JSON backup.')}});return}
