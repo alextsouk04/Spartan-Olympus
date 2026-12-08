@@ -220,6 +220,14 @@ td input{padding:6px 8px;width:110px;text-align:right}
 .ts-big{font-size:22px;padding:22px 30px;width:100%;max-width:460px;letter-spacing:.02em}
 .ts-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #1c263580;flex-wrap:wrap}
 .ts-row:last-child{border-bottom:0}
+.ts-class{flex:0 0 100%;min-width:0;border:1px solid var(--line);border-radius:9px;background:#0a0f17;padding:9px 12px}
+.ts-class summary{cursor:pointer;color:var(--gold2);font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.ts-class-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.ts-class label{display:flex;flex-direction:column;gap:5px;color:var(--text2);font-size:11px}
+.ts-class select,.ts-class textarea,.ts-filter{width:100%;min-width:0;background:#101824;border:1px solid var(--line2);color:var(--text);border-radius:7px;padding:8px;font:inherit;color-scheme:dark}
+.ts-class textarea{resize:vertical;min-height:60px}.ts-class .ts-notes{grid-column:1/-1}
+.ts-filter{width:auto;max-width:100%;margin:10px 0}
+@media(max-width:560px){.ts-class-grid{grid-template-columns:1fr}}
 .ts-row .grow{flex:1;min-width:0}
 .sc-steps{padding-left:20px}.sc-steps li{margin:10px 0;line-height:1.7}
 .sess-name{display:inline-flex;align-items:center;gap:4px;max-width:260px}
@@ -893,6 +901,18 @@ function tsContext(r,t){
   const mi=Math.floor((t-r.start)/MIN);let c=0;for(let i=mi-1;i<=mi;i++)c+=+r.minutes[i]?.c||0;
   let v=null;for(const s of r.samples){if(s.time>t)break;v=s.n}
   return [v!=null?num(v)+' viewers':'',c?num(c)+' gift coins in those 2 min':''].filter(Boolean).join(' · ')}
+const TS_CATS=['Beat Drop','First Reaction','Hot Take','Comedy','Chat Banter','Cultural Crossover','Spanish Moments','Artist Debate','Gift Reaction','Emotional Moment','Hidden Gem','Pure Spartan','Other'];
+const TS_PRI=['Normal','High Potential','Potential Breakout'];
+let tsFilter='all';
+const tsOptions=(values,current,placeholder)=>'<option value=""'+(!current?' selected':'')+'>'+placeholder+'</option>'+values.map(v=>'<option value="'+esc(v)+'"'+(v===current?' selected':'')+'>'+esc(v)+'</option>').join('');
+const tsClassOpen=new Set();
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details.ts-class')&&d.isConnected){if(d.open)tsClassOpen.add(d.dataset.key);else tsClassOpen.delete(d.dataset.key)}},true);
+function tsClass(r,m,edit){
+ const key=r.id+':'+m.time,k='data-live="'+r.id+'" data-t="'+m.time+'"';
+ const title=esc(m.clipCategory||'Unclassified')+' · '+esc(m.clipPriority||'Normal');
+ if(!edit)return '<div class="fine">'+title+(m.clipNotes?' · '+esc(m.clipNotes):'')+'</div>';
+ return '<details class="ts-class" data-key="'+key+'"'+(tsClassOpen.has(key)?' open':'')+'><summary>'+title+'</summary><div class="ts-class-grid"><label>Clip category<select data-ts-field="clipCategory" '+k+'>'+tsOptions(TS_CATS,m.clipCategory,'Select category')+'</select></label><label>Clip potential<select data-ts-field="clipPriority" '+k+'>'+TS_PRI.map(v=>'<option'+(v===(m.clipPriority||'Normal')?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><label class="ts-notes">Editor notes<textarea maxlength="1000" data-ts-field="clipNotes" '+k+' placeholder="Optional context for the editor">'+esc(m.clipNotes||'')+'</textarea></label></div></details>';
+}
 function tsRow(r,m,edit){
   const at=m.time-r.start,ctx=tsContext(r,m.time),k=`data-live="${r.id}" data-t="${m.time}"`,star=m.star?'★':'☆';
   return `<div class="ts-row">${edit?`<button class="ts-star${m.star?' on':''}" data-act="ts-star" ${k} title="${m.star?'Remove star':'Star this timestamp'}">${star}</button>`:`<span class="ts-star${m.star?' on':''}">${star}</span>`}
@@ -900,7 +920,7 @@ function tsRow(r,m,edit){
     <div class="ts-at">${fmtClock(at)} <span class="fine">in the VOD · pressed at ${esc(fmtTime(m.time))}</span></div>
     ${ctx?`<div class="fine">${esc(ctx)}</div>`:''}</div>
    ${edit?`<details class="ts-menu" data-key="${r.id}:${m.time}"${tsOpen===r.id+':'+m.time?' open':''}><summary title="More options">⋯</summary><div class="ts-pop">
-    <button data-act="ts-rename" ${k}>✎ Rename</button><button data-act="ts-star" ${k}>${m.star?'☆ Remove star':'★ Star'}</button><button data-act="ts-del" class="del" ${k}>🗑 Delete</button></div></details>`:''}</div>`}
+    <button data-act="ts-rename" ${k}>✎ Rename</button><button data-act="ts-star" ${k}>${m.star?'☆ Remove star':'★ Star'}</button><button data-act="ts-del" class="del" ${k}>🗑 Delete</button></div></details>`:''}${tsClass(r,m,edit)}</div>`}
 function pageTimestamps(){
   const a=S.active,rl=!a&&remoteLiveNow();let top;
   if(a){const n=a.marks.length;
@@ -917,9 +937,10 @@ function pageTimestamps(){
      <div class="btn-row">${btn('start','🔴 Go LIVE now','primary',S.demo?'disabled':'')}</div>${S.demo?'<p class="fine">Demo mode is on. Clear demo data in Settings first.</p>':''}${tsShortcutHTML()}</section>`;
   const lives=[];if(a)lives.push([a,true,'LIVE now']);else if(rl)lives.push([rl,false,'LIVE now']);
   [...S.history].filter(r=>r.marks.length).sort((x,y)=>y.start-x.start).slice(0,30).forEach(r=>lives.push([r,true,'LIVE']));
-  const hist=lives.filter(([r])=>r.marks.length).map(([r,edit,l])=>`<section class="card mt"><div class="card-head"><h3>${l} · ${esc(fmtDT(r.start))}${r.title?' · '+esc(r.title):''}</h3><span class="hint">${fmtDur(duration(r))} · ${r.marks.length} timestamp${r.marks.length===1?'':'s'}</span></div>
-     <div class="list">${r.marks.map(m=>tsRow(r,m,edit)).join('')}</div></section>`).join('');
-  return top+`<div class="section-title"><h2>Timestamp history</h2><span>Grouped by LIVE · newest LIVE first</span></div>`+(hist||'<section class="card"><div class="empty">No timestamps yet. They will show up here, one box per LIVE.</div></section>');
+  const matches=m=>tsFilter==='all'||(tsFilter==='unclassified'?!m.clipCategory:m.clipCategory===tsFilter);
+  const hist=lives.filter(([r])=>r.marks.some(matches)).map(([r,edit,l])=>`<section class="card mt"><div class="card-head"><h3>${l} · ${esc(fmtDT(r.start))}${r.title?' · '+esc(r.title):''}</h3><span class="hint">${fmtDur(duration(r))} · ${r.marks.length} timestamp${r.marks.length===1?'':'s'}</span></div>
+     <div class="list">${r.marks.filter(matches).map(m=>tsRow(r,m,edit)).join('')}</div></section>`).join('');
+  return top+`<div class="section-title"><h2>Timestamp history</h2><span>Grouped by LIVE · newest LIVE first</span></div><label class="fine">Filter clip category <select class="ts-filter" id="ts-category-filter"><option value="all"${tsFilter==='all'?' selected':''}>All categories</option><option value="unclassified"${tsFilter==='unclassified'?' selected':''}>Unclassified</option>${TS_CATS.map(v=>`<option value="${esc(v)}"${tsFilter===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`+(hist||'<section class="card"><div class="empty">No matching timestamps. Choose All categories to see every highlight.</div></section>');
 }
 
 /* ----------------------------- COMMAND ----------------------------- */
@@ -1655,6 +1676,8 @@ document.addEventListener('click',e=>{
 const later=()=>setTimeout(render,0);
 document.addEventListener('change',e=>{
   const t=e.target,ds=t.dataset;
+  if(t.id==='ts-category-filter'){tsFilter=t.value;render();return}
+  if(ds.tsField){const id=+ds.live,r=S.active?.id===id?S.active:S.history.find(x=>x.id===id),m=r?.marks.find(x=>x.time===+ds.t);if(!m)return;const f=ds.tsField,v=t.value;if(f==='clipCategory'&&(v===''||TS_CATS.includes(v)))m[f]=v;else if(f==='clipPriority'&&TS_PRI.includes(v))m[f]=v;else if(f==='clipNotes')m[f]=v.slice(0,1000);else return;touch(r);save();cloudPush(true);const summary=t.closest('details')?.querySelector('summary');if(summary)summary.textContent=(m.clipCategory||'Unclassified')+' · '+(m.clipPriority||'Normal');if(tsFilter!=='all'&&f==='clipCategory')later();return}
   if(t.id==='range-from'||t.id==='range-to'){S.ui[t.id==='range-from'?'from':'to']=t.value;saveSoon();render();return}
   if(t.id==='import-input'){readImport(t.files[0]);return}
   if(t.id==='restore-input'){const f=t.files[0];if(f)f.text().then(txt=>{try{restoreBackup(JSON.parse(txt),f.name)}catch{toast('That file is not a valid JSON backup.')}});return}
