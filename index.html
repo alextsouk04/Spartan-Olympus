@@ -339,11 +339,11 @@ dialog{border-radius:8px}
 
 @media (max-width:1250px){.g-5{grid-template-columns:repeat(3,minmax(0,1fr))}.g-4{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr 1fr}.hero>div:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
 @media (max-width:900px){
-  .app{grid-template-columns:1fr}
+  .app{grid-template-columns:minmax(0,1fr)}
   .side{position:sticky;top:0;z-index:30;height:auto;flex-direction:row;align-items:center;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);gap:10px}
   .brand{padding:0}.brand small,.brand b,.meander,.side-foot{display:none}
   .brand svg{width:30px;height:30px}
-  .nav{flex-direction:row;overflow-x:auto;scrollbar-width:none}
+  .nav{flex-direction:row;overflow-x:auto;scrollbar-width:none;min-width:0}
   .nav button{padding:8px 10px;white-space:nowrap}.nav button.on:before{display:none}
   .topbar{position:static;padding:14px 16px}.page{padding:16px}footer.legal{padding:0 16px 24px}
   .g-2,.g-3,.g-21,.g-12{grid-template-columns:1fr}
@@ -986,9 +986,10 @@ function pageTimestamps(){
   const lives=[];if(a)lives.push([a,true,'LIVE now']);else if(rl)lives.push([rl,false,'LIVE now']);
   [...S.history].filter(r=>r.marks.length).sort((x,y)=>y.start-x.start).slice(0,30).forEach(r=>lives.push([r,true,'LIVE']));
   const matches=m=>(tsStageFilter==='all'||tsStage(m)===tsStageFilter)&&(tsFilter==='all'||(tsFilter==='unclassified'?!m.clipCategory:m.clipCategory===tsFilter));
-  const hist=lives.filter(([r])=>r.marks.some(matches)).map(([r,edit,l])=>`<section class="card mt"><div class="card-head"><h3>${l} · ${esc(fmtDT(r.start))}${r.title?' · '+esc(r.title):''}</h3><span class="hint">${fmtDur(duration(r))} · ${r.marks.length} timestamp${r.marks.length===1?'':'s'}</span></div>
-     <div class="list">${r.marks.filter(matches).map(m=>tsRow(r,m,edit)).join('')}</div></section>`).join('');
-  return top+tsOps(lives)+`<div class="section-title"><h2>Timestamp history</h2><span>Grouped by LIVE · newest LIVE first</span></div><label class="fine">Filter clip category <select class="ts-filter" id="ts-category-filter"><option value="all"${tsFilter==='all'?' selected':''}>All categories</option><option value="unclassified"${tsFilter==='unclassified'?' selected':''}>Unclassified</option>${TS_CATS.map(v=>`<option value="${esc(v)}"${tsFilter===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`+(hist||'<section class="card"><div class="empty">No matching timestamps. Choose All categories to see every highlight.</div></section>');
+  const keep=r=>m=>r===a||r===rl||matches(m);   // the LIVE happening now always shows every timestamp
+  const hist=lives.filter(([r])=>r.marks.some(keep(r))).map(([r,edit,l])=>`<section class="card mt"><div class="card-head"><h3>${l} · ${esc(fmtDT(r.start))}${r.title?' · '+esc(r.title):''}</h3><span class="hint">${fmtDur(duration(r))} · ${r.marks.length} timestamp${r.marks.length===1?'':'s'}</span></div>
+     <div class="list">${r.marks.filter(keep(r)).map(m=>tsRow(r,m,edit)).join('')}</div></section>`).join('');
+  return top+tsOps(lives)+`<div class="section-title"><h2>Timestamp history</h2><span>Grouped by LIVE · newest LIVE first</span></div><label class="fine">Filter clip category <select class="ts-filter" id="ts-category-filter"><option value="all"${tsFilter==='all'?' selected':''}>All categories</option><option value="unclassified"${tsFilter==='unclassified'?' selected':''}>Unclassified</option>${TS_CATS.map(v=>`<option value="${esc(v)}"${tsFilter===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`+(hist||'<section class="card"><div class="empty">No matching timestamps. Choose All categories and All statuses to see every highlight.</div></section>');
 }
 
 /* ----------------------------- COMMAND ----------------------------- */
