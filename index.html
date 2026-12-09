@@ -701,7 +701,7 @@ function receive(raw){
   saveSoon();scheduleRender();
 }
 // Auto-end auto-started sessions after N minutes without any LIVE event (also covers closing the page mid-stream)
-setInterval(()=>{const r=S.active;if(!r||r.source!=='auto'||!(S.settings.idleEndMin>0))return;const last=r.lastEventAt||r.start;if(Date.now()-last>S.settings.idleEndMin*MIN)finishSession('idle')},30000);
+setInterval(()=>{const r=S.active;if(!booted||!r||r.source!=='auto'||!(S.settings.idleEndMin>0))return;const last=r.lastEventAt||r.start;if(Date.now()-last>S.settings.idleEndMin*MIN)finishSession('idle')},30000);
 window.addEventListener('beforeunload',saveOnClose);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveOnClose()});
 
@@ -769,6 +769,7 @@ function applyRemoteSession(row){
   if(row.deleted){S.history=S.history.filter(r=>r.id!==id);remoteLive.delete(id);lastPushed.delete(id);return}
   const d=row.data;if(!d||!isNum(d.start))return;
   const r=normSession(JSON.parse(JSON.stringify(d)));
+  if(r.end===null&&S.history.some(x=>x.id===id&&x.end!=null))return;     // already ended here: an old cloud copy must not bring it back as LIVE
   if(r.end===null){remoteLive.set(id,r);lastPushed.set(id,sig(r));return}  // LIVE on another computer
   remoteLive.delete(id);
   const loc=S.history.find(x=>x.id===id);
@@ -886,7 +887,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details.
 document.addEventListener('click',e=>{document.querySelectorAll('details.ts-menu[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.ts-pop button')){d.open=false;tsOpen=null}})});
 // Olympus Timestamp Chrome extension: its global shortcut works even when Chrome is minimized.
 // The extension only fires this event in this tab; the answer goes back in <html data-olympus-ts>.
-document.addEventListener('olympus-ts-mark',()=>{const ok=!!S.active&&!S.demo;document.documentElement.dataset.olympusTs=ok?'ok':'nolive';if(ok)act('ts-mark',{})});
+document.addEventListener('olympus-ts-mark',()=>{const ok=booted&&!!S.active&&!S.demo;document.documentElement.dataset.olympusTs=ok?'ok':'nolive';if(ok)act('ts-mark',{})});
 document.addEventListener('olympus-ext-ready',()=>{if($('#modal').open&&$('#sc-body'))openShortcut();else if(page==='timestamps')softRender()});
 const extInfo=()=>{const d=document.documentElement.dataset;return {on:!!d.olympusExt,key:d.olympusKey||''}};
 function tsShortcutHTML(){const x=extInfo();
@@ -1768,7 +1769,29 @@ async function boot(){
   render();
   if(S.settings.autoConnect&&!S.demo)connect();
 }
-boot();
+/* ---------- one dashboard tab at a time ----------
+   Two open tabs would each record the same LIVE and overwrite each other's timestamps in the cloud.
+   A second tab waits with a "Use here" button; pressing it makes the other tab save and step aside. */
+const tabBus=(()=>{try{return new BroadcastChannel('olympus-tabs')}catch{return null}})(),SB_KEY='jarvis-standby';
+let tabReleased=null;
+if(tabBus)tabBus.onmessage=e=>{const d=e.data||{};
+  if(d.type==='hello'&&booted)tabBus.postMessage({type:'here'});
+  else if(d.type==='take'&&booted){booted=false;const json=JSON.stringify(snapshot());
+    try{sessionStorage.setItem(SB_KEY,'1')}catch{}
+    try{if(json.length<=LOCAL_MAX)localStorage.setItem(KEY,json)}catch{}
+    (idb?idbPut(idb,'main',json).catch(()=>{}):Promise.resolve()).then(()=>{tabBus.postMessage({type:'released'});location.reload()})}
+  else if(d.type==='released'&&tabReleased)tabReleased()};
+function tabCheck(){
+  let sb=false;try{sb=sessionStorage.getItem(SB_KEY)==='1'}catch{}
+  if(sb||!tabBus)return Promise.resolve(!sb);
+  return new Promise(res=>{const prev=tabBus.onmessage;const t=setTimeout(()=>{tabBus.onmessage=prev;res(true)},400);
+    tabBus.onmessage=e=>{if(e.data?.type==='here'){clearTimeout(t);tabBus.onmessage=prev;res(false)}else prev(e)};tabBus.postMessage({type:'hello'})})}
+function standbyScreen(){
+  document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:16px"><section class="card" style="max-width:460px;text-align:center"><h2 style="margin-top:0">JARVIS · Olympus is open in another tab</h2><p class="muted">Only one tab or window can be used at a time, so a LIVE and its timestamps are never recorded twice.</p><button class="btn primary" id="use-here">Use here</button><p class="fine">The other tab saves everything first, then steps aside.</p></section></div>';
+  document.getElementById('use-here').onclick=()=>{const b=document.getElementById('use-here');b.disabled=true;b.textContent='Switching…';
+    const go=()=>{try{sessionStorage.removeItem(SB_KEY)}catch{}location.reload()};
+    tabReleased=go;setTimeout(go,4000);tabBus?.postMessage({type:'take'})}}
+tabCheck().then(free=>free?boot():standbyScreen());
 window.__jarvis={receive:raw=>receive(typeof raw==='string'?raw:JSON.stringify(raw))};   // diagnostics hook for testing event handling
 })();
 </script>
